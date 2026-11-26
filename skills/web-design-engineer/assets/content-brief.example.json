@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "locale": "zh-Hant",
+  "audience": null,
+  "offer": null,
+  "primaryAction": {
+    "label": null,
+    "target": null,
+    "status": "missing",
+    "source": null,
+    "requiredForRelease": true
+  },
+  "voice": {
+    "traits": [],
+    "avoid": [],
+    "reference": null
+  },
+  "facts": [
+    {
+      "id": "opening-hours",
+      "value": null,
+      "status": "missing",
+      "source": null,
+      "requiredForRelease": false
+    }
+  ]
+}

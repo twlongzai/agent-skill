@@ -4,30 +4,58 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 const source = fs.readFileSync(new URL('../references/advanced-patterns.md', import.meta.url), 'utf8');
-const timeline = source.match(/const useTime = \(duration = 5000\) => \{[\s\S]*?\n\};/)[0];
+const timeline = source.match(/const useTime = \([^\n]*\) => \{[\s\S]*?\n\};/)[0];
+const preview = source.match(/const usePreviewTime = duration => \{[\s\S]*?\n\};/)[0];
 const slideCode = source.match(/<script>\n([\s\S]*?)<\/script>/)[1];
 let checks = 0;
 const check = (name, fn) => { fn(); checks++; console.log(`PASS ${name}`); };
 
-function mountTimeline(duration = 5000) {
-  let cells = [], cursor = 0, previousDependencies, pendingEffect, cleanup;
-  let sequence = 0, frames = new Map(), result;
+function mountTimeline(duration = 5000, initiallyPlaying, motionPreference) {
+  const cells = [], effects = [], pendingEffects = [], frames = new Map();
+  let cursor = 0, sequence = 0, result;
   const context = { React: {
-    useState(initial) { const i = cursor++; if (!(i in cells)) cells[i] = initial; return [cells[i], value => cells[i] = typeof value === 'function' ? value(cells[i]) : value]; },
+    useState(initial) {
+      const i = cursor++;
+      if (!(i in cells)) {
+        const cell = { value: typeof initial === 'function' ? initial() : initial };
+        cell.set = value => { cell.value = typeof value === 'function' ? value(cell.value) : value; };
+        cells[i] = cell;
+      }
+      return [cells[i].value, cells[i].set];
+    },
     useRef(initial) { const i = cursor++; if (!(i in cells)) cells[i] = {current: initial}; return cells[i]; },
-    useCallback(fn) { return fn; },
-    useEffect(fn, deps) { if (!previousDependencies || deps.some((v, i) => v !== previousDependencies[i])) { pendingEffect = fn; previousDependencies = deps; } },
+    useCallback(fn) { cursor++; return fn; },
+    useEffect(fn, deps) {
+      const i = cursor++;
+      const previous = effects[i];
+      if (previous && deps.every((value, index) => Object.is(value, previous.deps[index]))) return;
+      pendingEffects.push(() => {
+        previous?.cleanup?.();
+        effects[i] = { deps, cleanup: fn() };
+      });
+    },
+  }, window: {
+    matchMedia(query) {
+      assert.equal(query, '(prefers-reduced-motion: reduce)');
+      return motionPreference;
+    },
   }, requestAnimationFrame(fn) { frames.set(++sequence, fn); return sequence; }, cancelAnimationFrame(id) { frames.delete(id); } };
   vm.createContext(context);
-  vm.runInContext(timeline + '\nglobalThis.useTime = useTime;', context);
-  const render = () => { cursor = 0; result = context.useTime(duration); if (pendingEffect) { cleanup?.(); cleanup = pendingEffect(); pendingEffect = undefined; } return result; };
+  vm.runInContext(timeline + preview + '\nglobalThis.hooks = { useTime, usePreviewTime };', context);
+  const render = () => {
+    cursor = 0;
+    result = motionPreference ? context.hooks.usePreviewTime(duration) : context.hooks.useTime(duration, initiallyPlaying);
+    pendingEffects.splice(0).forEach(run => run());
+    return result;
+  };
   render();
   return {
     frame(timestamp) { const current = [...frames.values()]; frames.clear(); current.forEach(fn => fn(timestamp)); return render(); },
     play(value) { result.setPlaying(value); return render(); },
     seek(value) { result.seek(value); return render(); },
     duration(value) { duration = value; return render(); },
-    unmount() { cleanup?.(); },
+    render,
+    unmount() { effects.forEach(effect => effect?.cleanup?.()); },
     get queued() { return frames.size; },
   };
 }
@@ -42,6 +70,59 @@ check('duration change preserves normalized progress', () => { clock.duration(10
 check('timeline loops at endpoint', () => { assert.equal(clock.frame(19500).time, 0); });
 check('unmount cancels remaining animation', () => { clock.unmount(); assert.equal(clock.queued, 0); });
 check('invalid durations are rejected', () => { for (const value of [0, -1, NaN, Infinity]) assert.throws(() => mountTimeline(value), {name: 'RangeError'}); });
+check('timeline can start paused and wait for explicit playback', () => {
+  const paused = mountTimeline(5000, false);
+  assert.equal(paused.queued, 0);
+  assert.equal(paused.frame(1000).time, 0);
+  assert.equal(paused.play(true).playing, true);
+  assert.equal(paused.frame(2000).time, 0);
+  assert.equal(paused.frame(3000).time, 0.2);
+  paused.unmount();
+});
+check('reduced-motion preview waits for manual playback', () => {
+  const preference = makeMotionPreference(true);
+  const preview = mountTimeline(5000, undefined, preference);
+  assert.equal(preview.render().playing, false);
+  assert.equal(preview.queued, 0);
+  assert.equal(preview.seek(0.5).time, 0.5);
+  preview.play(value => !value);
+  preview.frame(0);
+  assert.equal(preview.frame(1000).time, 0.7);
+  assert.equal(preview.play(value => !value).playing, false);
+  preview.unmount();
+  assert.equal(preview.queued, 0);
+  assert.equal(preference.listeners.size, 0);
+});
+check('preview pauses when reduced motion is enabled and waits to resume', () => {
+  const preference = makeMotionPreference(false);
+  const preview = mountTimeline(5000, undefined, preference);
+  assert.equal(preview.render().playing, true);
+  assert.equal(preview.queued, 1);
+  preference.change(true);
+  assert.equal(preview.render().playing, false);
+  assert.equal(preview.queued, 0);
+  preference.change(false);
+  assert.equal(preview.render().playing, false);
+  preview.play(true);
+  assert.equal(preview.queued, 1);
+  preview.unmount();
+  assert.equal(preview.queued, 0);
+  assert.equal(preference.listeners.size, 0);
+});
+
+function makeMotionPreference(matches) {
+  const listeners = new Set();
+  return {
+    matches,
+    listeners,
+    addEventListener(type, fn) { assert.equal(type, 'change'); listeners.add(fn); },
+    removeEventListener(type, fn) { assert.equal(type, 'change'); listeners.delete(fn); },
+    change(value) {
+      this.matches = value;
+      listeners.forEach(fn => fn({ matches: value }));
+    },
+  };
+}
 
 function mountDeck(saved = '0', count = 3, blockedStorage = false) {
   const slides = Array.from({length: count}, () => ({active: false, classList: {toggle(_, value) { this.active = value; }}}));

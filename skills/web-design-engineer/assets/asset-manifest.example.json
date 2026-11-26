@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "assets": [
+    {
+      "id": "hero-photo",
+      "role": "hero",
+      "status": "missing",
+      "localPath": null,
+      "source": null,
+      "license": null,
+      "credit": null,
+      "alt": null,
+      "decorative": false,
+      "requiredForRelease": true
+    }
+  ]
+}

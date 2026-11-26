@@ -57,9 +57,11 @@ For changes to the bundled templates and examples, these focused checks require 
 ```bash
 node skills/static-website-builder/scripts/check-template.cjs
 node skills/web-design-engineer/scripts/check-examples.mjs
+node --test skills/web-design-engineer/scripts/check-content.test.mjs
+node skills/web-design-engineer/scripts/check-audit.mjs
 ```
 
-They exercise source synchronization, navigation/search contracts, failure handling, and timeline/slide behavior. They do not replace relevant browser or Swift project checks. The static-site skill also includes `sync-markdown.cjs` to safely regenerate a specified HTML shell's inline Markdown; see its `--help` and the skill's Markdown reference before use.
+They exercise source synchronization, navigation/search contracts, failure handling, timeline/slide behavior, content-record validation and audit-tool behaviour. The audit checker also has real-browser fixtures; see [browser audit](skills/web-design-engineer/references/browser-audit.md) for prerequisites, exact coverage and limitations. The web-design skill includes reusable [content and asset records](skills/web-design-engineer/references/content-and-assets.md) and optional art-direction guidance, without changing a consuming app's design system or framework. These checks do not replace relevant browser-flow or Swift project checks. The static-site skill also includes `sync-markdown.cjs` to safely regenerate a specified HTML shell's inline Markdown; see its `--help` and the skill's Markdown reference before use.
 
 The entrypoint and routing approach follows [OpenAI's guidance on rethinking skills and prompts](https://developers.openai.com/blog/rethinking-skills-and-prompts-for-gpt-6-astra), with detailed support retained for all three target models.
 
@@ -69,7 +71,7 @@ Some skills started from public work and were adapted for this repository:
 
 | Skill | Source |
 | --- | --- |
-| `skills/web-design-engineer` | Copied from the skill in [ConardLi/garden-skills](https://github.com/ConardLi/garden-skills). |
+| `skills/web-design-engineer` | Originally adapted from [ConardLi/garden-skills](https://github.com/ConardLi/garden-skills). Source-aware assets, fact/voice-first copy and browser-audit workflows are also informed by [Leonxlnx/taste-skill 2.5.1](https://github.com/Leonxlnx/taste-skill/tree/d1a2bb41d927083ac7118f60cfc9cdf711810ea0) ([MIT](https://github.com/Leonxlnx/taste-skill/blob/d1a2bb41d927083ac7118f60cfc9cdf711810ea0/LICENSE)); the added records and tools are original implementations, with no upstream asset kit bundled. |
 | `skills/swiftui-expert-skill` | Based on [AvdLee/SwiftUI-Agent-Skill](https://github.com/AvdLee/SwiftUI-Agent-Skill), with added references such as scalable architecture guidance. |
 | Apple Foundation Models example excerpts | See the [sample provenance and dependency notes](skills/apple-foundation-models-skill-legacy/references/sample-project-map.md); retain their upstream notices and sample-specific licenses. |
 

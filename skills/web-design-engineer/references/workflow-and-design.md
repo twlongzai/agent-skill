@@ -48,6 +48,8 @@ This is more common than designing from scratch. **Understand the visual vocabul
 
 Matching the existing visual vocabulary is the prerequisite for seamless integration; newly added elements should be **indistinguishable from the originals**.
 
+For a new marketing site, classify the page's purpose and choose an optional starting direction from [visual quality](visual-quality.md). A dashboard, editor or reading site follows its task's density and navigation instead of a marketing layout. When writing substantial copy or choosing imagery, prepare the small fact/voice brief and source manifest in [content and assets](content-and-assets.md) before designing around unavailable material.
+
 ### Declare the Design Direction Before Editing
 
 Before significant implementation, articulate the design direction in Markdown. Do not block for confirmation unless the user asked for staged approval or the context is too ambiguous to choose responsibly; otherwise state the direction and proceed.
@@ -60,6 +62,7 @@ Design Decisions:
 - Border-radius strategy: [large / small / sharp]
 - Shadow hierarchy: [elevation 1–5]
 - Motion style: [easing curves / duration / trigger]
+- Content and assets: [confirmed facts / missing material / stand-in treatment, when relevant]
 ```
 
 ### Produce a Small Viewable First Pass
@@ -79,6 +82,8 @@ After the design direction is clear, write full components, add states, and impl
 ### Verification
 
 Use the completion criteria in `../SKILL.md`. Select the checks relevant to the changed surface; a local correction does not require the full design workflow.
+
+For substantial design work, review the five observable criteria in [visual quality](visual-quality.md#visual-review) and inspect the actual content at target widths. [Browser audit](browser-audit.md) provides an optional executable check and evidence format; it complements the project's checks and manual interaction review. For content/asset work, validate the source records and distinguish an inspectable draft from a release-ready result.
 
 ---
 

@@ -133,11 +133,25 @@ For fixed-size presentations that auto-fit to a viewport. Put the script after t
 
 ### iPhone Frame
 
+The viewport keeps the 390 × 844 frame at its authored size. In a narrow column it scrolls horizontally, with a labeled focus stop for keyboard scrolling.
+
 ```jsx
 const IPhoneFrame = ({ children, title = "App" }) => (
+  <div role="region" aria-label={`${title} device preview`} tabIndex={0} style={{
+    width: '100%',
+    maxWidth: 390,
+    minWidth: 0,
+    overflowX: 'auto'
+  }}>
+    <IPhoneCanvas>{children}</IPhoneCanvas>
+  </div>
+);
+
+const IPhoneCanvas = ({ children }) => (
   <div style={{
     width: 390,
     height: 844,
+    boxSizing: 'border-box',
     borderRadius: 48,
     border: '12px solid #1a1a1a',
     overflow: 'hidden',
@@ -235,16 +249,24 @@ const BrowserFrame = ({ children, url = "https://example.com", title = "Page" })
 
 ## Tweaks Panel Implementation
 
+Give config keys human-readable names. This snippet uses React 18+ because `useId` keeps label targets distinct across panels mounted in the same root. If the same page mounts independent React roots, give each root a distinct `identifierPrefix`.
+
+In a React 17 host, remove the `React.useId()` call and destructure `panelId` from the component props. Supply a stable, document-unique prefix ending in a colon for each mounted panel, such as `panelId="layout-preview:"`. Keep the key-based `inputId` calculation so field IDs stay stable when config keys are reordered.
+
 ```jsx
 const TweaksPanel = ({ config, onChange, visible }) => {
+  const panelId = React.useId();
   if (!visible) return null;
   
   return (
     <div style={{
       position: 'fixed',
-      bottom: 20,
-      right: 20,
-      width: 280,
+      insetBlockEnd: 20,
+      insetInlineEnd: 20,
+      width: 'min(280px, calc(100% - 40px))',
+      maxHeight: 'calc(100dvh - 40px)',
+      boxSizing: 'border-box',
+      overflowY: 'auto',
       background: 'rgba(24, 24, 27, 0.95)',
       backdropFilter: 'blur(12px)',
       borderRadius: 12,
@@ -257,49 +279,57 @@ const TweaksPanel = ({ config, onChange, visible }) => {
     }}>
       <div style={{ fontWeight: 600, marginBottom: 12, fontSize: 14 }}>Tweaks</div>
       
-      {Object.entries(config).map(([key, value]) => (
-        <div key={key} style={{ marginBottom: 12 }}>
-          <label style={{ display: 'block', marginBottom: 4, opacity: 0.7 }}>
-            {key}
-          </label>
-          {typeof value === 'boolean' ? (
-            <input
-              type="checkbox"
-              checked={value}
-              onChange={e => onChange({ ...config, [key]: e.target.checked })}
-            />
-          ) : typeof value === 'number' ? (
-            <input
-              type="range"
-              min="0"
-              max="100"
-              value={value}
-              onChange={e => onChange({ ...config, [key]: Number(e.target.value) })}
-              style={{ width: '100%' }}
-            />
-          ) : value.startsWith('#') ? (
-            <input
-              type="color"
-              value={value}
-              onChange={e => onChange({ ...config, [key]: e.target.value })}
-            />
-          ) : (
-            <input
-              type="text"
-              value={value}
-              onChange={e => onChange({ ...config, [key]: e.target.value })}
-              style={{
-                width: '100%',
-                background: 'rgba(255,255,255,0.1)',
-                border: '1px solid rgba(255,255,255,0.2)',
-                borderRadius: 4,
-                padding: '4px 8px',
-                color: '#fff'
-              }}
-            />
-          )}
-        </div>
-      ))}
+      {Object.entries(config).map(([key, value]) => {
+        const inputId = `${panelId}-${encodeURIComponent(key)}`;
+        return (
+          <div key={key} style={{ marginBottom: 12 }}>
+            <label htmlFor={inputId} style={{ display: 'block', marginBottom: 4, opacity: 0.7, overflowWrap: 'anywhere' }}>
+              {key}
+            </label>
+            {typeof value === 'boolean' ? (
+              <input
+                id={inputId}
+                type="checkbox"
+                checked={value}
+                onChange={e => onChange({ ...config, [key]: e.target.checked })}
+              />
+            ) : typeof value === 'number' ? (
+              <input
+                id={inputId}
+                type="range"
+                min="0"
+                max="100"
+                value={value}
+                onChange={e => onChange({ ...config, [key]: Number(e.target.value) })}
+                style={{ width: '100%', marginInline: 0 }}
+              />
+            ) : value.startsWith('#') ? (
+              <input
+                id={inputId}
+                type="color"
+                value={value}
+                onChange={e => onChange({ ...config, [key]: e.target.value })}
+              />
+            ) : (
+              <input
+                id={inputId}
+                type="text"
+                value={value}
+                onChange={e => onChange({ ...config, [key]: e.target.value })}
+                style={{
+                  width: '100%',
+                  boxSizing: 'border-box',
+                  background: 'rgba(255,255,255,0.1)',
+                  border: '1px solid rgba(255,255,255,0.2)',
+                  borderRadius: 4,
+                  padding: '4px 8px',
+                  color: '#fff'
+                }}
+              />
+            )}
+          </div>
+        );
+      })}
     </div>
   );
 };
@@ -309,15 +339,15 @@ const TweaksPanel = ({ config, onChange, visible }) => {
 
 ## Animation Timeline Engine
 
-`time` is normalized to 0–1. Pausing excludes the paused interval from elapsed time; `seek(fraction)` works while paused or playing. A duration change preserves current normalized progress. The loop wraps after the endpoint. Respect reduced-motion preferences in the host and provide labeled controls; this example does not add them automatically.
+`time` is normalized to 0–1. Pausing excludes the paused interval from elapsed time, and `seek(fraction)` works while paused or playing. A duration change preserves current normalized progress. The loop wraps after the endpoint. `useTime(duration)` starts playing by default. Pass `false` as the second argument to start paused, then use `setPlaying` to control playback.
 
 ```jsx
-const useTime = (duration = 5000) => {
+const useTime = (duration = 5000, initiallyPlaying = true) => {
   if (!Number.isFinite(duration) || duration <= 0) {
     throw new RangeError('Timeline duration must be a positive number of milliseconds');
   }
   const [time, setTime] = React.useState(0);
-  const [playing, setPlaying] = React.useState(true);
+  const [playing, setPlaying] = React.useState(initiallyPlaying);
   const frameRef = React.useRef();
   const previousFrameRef = React.useRef(null);
   const progressRef = React.useRef(0);
@@ -364,55 +394,100 @@ const interpolate = (t, from, to, easing = Easing.easeInOut) => {
   return from + (to - from) * progress;
 };
 
-// Usage example:
-// const { time } = useTime(3000);
+// Example scene values derived from time:
 // const opacity = interpolate(time, 0, 1);
 // const x = interpolate(time, -100, 0, Easing.spring);
-// const { time, playing, setPlaying, seek } = useTime(5000);
-// <button onClick={() => setPlaying(!playing)}>{playing ? 'Pause' : 'Play'}</button>
-// <input aria-label="Timeline progress" type="range" min="0" max="1" step="0.001"
-//   value={time} onChange={event => seek(Number(event.target.value))} />
+```
+
+### Reduced-motion Preview
+
+Mount this host in the browser and pass a render function as `children` to draw the scene at the current `time`. It starts at a still frame when reduced motion is requested. If that preference is enabled during playback, the preview pauses and waits for the user to press Play. The scrubber works in either state.
+
+```jsx
+const usePreviewTime = duration => {
+  const [motionPreference] = React.useState(() => window.matchMedia('(prefers-reduced-motion: reduce)'));
+  const timeline = useTime(duration, !motionPreference.matches);
+  const { setPlaying } = timeline;
+
+  React.useEffect(() => {
+    const pauseForReducedMotion = event => {
+      if (event.matches) setPlaying(false);
+    };
+    motionPreference.addEventListener('change', pauseForReducedMotion);
+    pauseForReducedMotion(motionPreference);
+    return () => motionPreference.removeEventListener('change', pauseForReducedMotion);
+  }, [motionPreference, setPlaying]);
+
+  return timeline;
+};
+
+const TimelinePreview = ({ duration, children }) => {
+  const { time, playing, setPlaying, seek } = usePreviewTime(duration);
+  return (
+    <div>
+      {children(time)}
+      <button type="button" onClick={() => setPlaying(value => !value)}>
+        {playing ? 'Pause animation' : 'Play animation'}
+      </button>
+      <input
+        aria-label="Animation progress"
+        type="range"
+        min="0"
+        max="1"
+        step="0.001"
+        value={time}
+        onChange={event => seek(Number(event.target.value))}
+      />
+    </div>
+  );
+};
 ```
 
 ---
 
 ## Design Canvas
 
-For displaying multiple design options side by side for comparison:
+Use `columns` as the maximum number of side-by-side options. The grid drops tracks as the container narrows and shows one option per row once the cards can no longer share a row.
 
 ```jsx
-const DesignCanvas = ({ options, columns = 3 }) => (
-  <div style={{
-    display: 'grid',
-    gridTemplateColumns: `repeat(${columns}, 1fr)`,
-    gap: 24,
-    padding: 40,
-    background: '#f8f9fa',
-    minHeight: '100vh'
-  }}>
-    {options.map((option, i) => (
-      <div key={i} style={{
-        background: '#fff',
-        borderRadius: 12,
-        overflow: 'hidden',
-        boxShadow: '0 1px 3px rgba(0,0,0,0.1)'
-      }}>
-        <div style={{
-          padding: '12px 16px',
-          borderBottom: '1px solid #eee',
-          fontSize: 13,
-          fontWeight: 600,
-          color: '#666'
+const DesignCanvas = ({ options, columns = 3 }) => {
+  const gap = 24;
+  const preferredTrack = `calc((100% - ${(columns - 1) * gap}px) / ${columns})`;
+  return (
+    <div style={{
+      display: 'grid',
+      gridTemplateColumns: `repeat(auto-fit, minmax(min(100%, max(16rem, ${preferredTrack})), 1fr))`,
+      gap,
+      padding: 'clamp(12px, 4vw, 40px)',
+      background: '#f8f9fa',
+      minHeight: '100vh'
+    }}>
+      {options.map((option, i) => (
+        <div key={i} style={{
+          background: '#fff',
+          borderRadius: 12,
+          minWidth: 0,
+          overflow: 'hidden',
+          boxShadow: '0 1px 3px rgba(0,0,0,0.1)'
         }}>
-          Option {String.fromCharCode(65 + i)}: {option.label}
+          <div style={{
+            padding: '12px 16px',
+            borderBottom: '1px solid #eee',
+            fontSize: 13,
+            fontWeight: 600,
+            color: '#666',
+            overflowWrap: 'anywhere'
+          }}>
+            Option {String.fromCharCode(65 + i)}: {option.label}
+          </div>
+          <div style={{ padding: 16, overflowX: 'auto' }}>
+            {option.content}
+          </div>
         </div>
-        <div style={{ padding: 16 }}>
-          {option.content}
-        </div>
-      </div>
-    ))}
-  </div>
-);
+      ))}
+    </div>
+  );
+};
 ```
 
 ---
