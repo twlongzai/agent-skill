@@ -1,6 +1,20 @@
 # Read-only macOS inspection
 
-Run only selected commands against the verified, authorized Mac. These are examples for the target's installed tools, not an unattended collection script. Check local `man`/help and `sw_vers`: flags, background-task tooling, log retention and privacy behavior vary by macOS version. Do not automatically install missing tools or escalate privileges. Root does not universally bypass TCC. Record denied/unavailable checks as gaps, never as absence of malware.
+Use this reference for [remote access](#remote-access), [volatile state](#baseline-and-volatile-state), [persistence and accounts](#persistence-and-accounts), [specific files](#file-metadata-and-plist-analysis), or [historical logs](#historical-logs). For supplied artifacts, interpret the evidence available in the artifacts and report gaps. Run live examples selectively on the verified, authorized Mac. Check `sw_vers` and the target's manuals or help because flags, log retention, and privacy controls vary by version.
+
+Keep raw arguments, environments, cron entries, plist values, and log messages out of chat and tool output. Prefer a safe field selection. If raw capture is authorized, use a verified, access-restricted directory (`EVIDENCE` in these examples) whose path and contents cannot be replaced by other users. Use fresh filenames and share only redacted excerpts. Skip captures that lack an approved private destination. If a check is denied or unavailable, record the missing evidence. Installation, elevation, and privacy changes require separate authorization.
+
+## Remote access
+
+Use the existing authorized account, an independently verified host key, and an approved SSH configuration. Replace the account and host in this example, which queries the remote OS, UTC clock, and session identity.
+
+```sh
+ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o ForwardAgent=no \
+  -o ClearAllForwardings=yes analyst@approved-host \
+  '/usr/bin/sw_vers; /bin/date -u +%Y-%m-%dT%H:%M:%SZ; /usr/bin/id'
+```
+
+Stop if the host key is unknown or changed and verify it independently. Keep private keys out of chat. Record the SSH session time and account so authentication and shell startup activity can be distinguished from incident activity.
 
 ## Baseline and volatile state
 
@@ -17,48 +31,30 @@ Run only selected commands against the verified, authorized Mac. These are examp
 /usr/sbin/netstat -rn
 ```
 
-Start with executable names (`comm`), not full command lines: arguments can contain secrets. If a specific process needs argument inspection, collect it privately and redact any displayed output. An IP connection or unsigned program is not itself malicious. Socket results are instantaneous and may omit processes without sufficient access; DNS, VPNs and shared infrastructure weaken attribution.
-
-For remote inspection, use an existing authorized account and verified host key. The following only queries OS and clock; replace the host/account with the approved target:
-
-```sh
-ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o ForwardAgent=no \
-  -o ClearAllForwardings=yes analyst@approved-host \
-  '/usr/bin/sw_vers; /bin/date -u +%Y-%m-%dT%H:%M:%SZ; /usr/bin/id'
-```
-
-Authentication and the remote shell can themselves create logs or execute configured login hooks. Document that limitation. Stop on an unknown/changed host key and verify it independently; never accept it automatically or request a private SSH key in chat.
+Start with executable names (`comm`). If arguments are needed, scope the inspection to the relevant process and use private collection or safe field selection. Correlate connections with the process and capture time. Socket listings are snapshots limited by access, and DNS, VPNs, and shared infrastructure weaken attribution. Check corroborating evidence before classifying a connection or executable as malicious.
 
 ## Persistence and accounts
 
-Resolve the affected account's home and UID with scoped directory-service reads before these examples. `HOME`, `~`, and `id -u` in an SSH session describe the investigator, not necessarily the affected account. Set `AFFECTED_HOME` and `AFFECTED_UID` to verified values; treat an unavailable GUI domain as a visibility gap. `EVIDENCE` below must be an already approved, access-restricted collection directory. Redirect raw secret-bearing output there, not into tool/chat output; redact a working copy before displaying it.
+Resolve the affected account's home and UID with a scoped directory-service read. In SSH, `HOME`, `~`, and `id -u` describe the session account. Set `AFFECTED_HOME` only from the verified account record. Verify the path components and list only approved directories, following the path checks below.
 
 ```sh
-/bin/ls -laOe@ "$AFFECTED_HOME/Library/LaunchAgents" /Library/LaunchAgents /Library/LaunchDaemons
+/bin/ls -laOe@ "${AFFECTED_HOME:?}/Library/LaunchAgents" /Library/LaunchAgents /Library/LaunchDaemons
 /bin/launchctl list
-/usr/bin/crontab -l
 /usr/bin/dscl . -list /Users UniqueID
 /usr/bin/dscl . -read /Groups/admin GroupMembership
 /usr/bin/last -10
 ```
 
-`crontab -l` reads the current account’s crontab only; run it in an already authorized affected-account context, or use an explicitly approved privileged `crontab -u AFFECTED_USER -l` check. Do not silently substitute the SSH operator’s result. `launchctl list` describes the current session’s domain, not all users or the system domain. Do not dump whole launchctl domains or job environments. Even targeted `launchctl print` output may contain secrets; do not capture it without prior review of the collection scope and a safe field-selection method. If another domain requires investigation, use an approved account/context and inspect only necessary non-secret fields with tooling verified for that OS. Report uninspected domains as gaps. `last` and local directory listings are incomplete account histories. Record unexpected accounts, but check IT/MDM provisioning before calling them attacker-created.
+- **Launchd.** `launchctl list` covers the current session's domain. For other domains, use an approved account and context, and record any unavailable domain, including the affected account's GUI domain. Even a targeted `launchctl print` can include environment secrets. Select verified, necessary non-secret fields before exposing output. Skip whole-domain dumps.
+- **Cron.** `/usr/bin/crontab -l` reads the current account's crontab. Run it in the authorized affected-account context or use an explicitly approved privileged `crontab -u AFFECTED_USER -l` check. Keep entries private and share only the relevant redacted fields.
+- **Account history.** Local directory listings and `last` provide partial coverage. Check an unexpected account against IT or MDM provisioning records before attributing it to the incident.
+- **Background items.** On macOS 13 or later, use `/usr/bin/sfltool dumpbtm` when available and keep its raw output in approved private collection. System Settings > General > Login Items (or Login Items & Extensions, depending on the version) offers another view. Inspect profiles, MDM, browser extensions, shell startup files, and scheduled tasks only when they bear on the finding. Avoid background-item resets, sourcing startup files, and broad recursive searches.
 
-On macOS 13 and later, use `/usr/bin/sfltool dumpbtm` when available to inspect modern background items. Do not use reset commands. Review System Settings > General > Login Items (labels vary by version), profiles/MDM, and browser extensions only as scoped follow-ups. Shell startup files and scheduled tasks are possible persistence; do not source them. Avoid indiscriminate recursive searches.
+## File metadata and plist analysis
 
-## Illustrative article indicators
+Use quoted absolute paths. Starting at a trusted root, verify each parent component before probing the next. A non-following stat of the last component still traverses parent links. Record a symlink and its literal target without traversing it. Treat the resolved destination as a separate path requiring scope verification. On paths that another process can replace, a metadata check followed by opening the pathname leaves a race. Use trusted tooling that prevents symlink traversal during the actual read, or work on an authorized protected copy. If neither is available, report the gap.
 
-Here `~` means the verified affected user’s home, not the investigator’s. Check metadata, without printing contents, for:
-
-- `~/.mainhelper`
-- `~/.pass`
-- `~/.id`
-- `~/.agent`
-- `/Library/LaunchDaemons/com.finder.helper.plist`
-
-These are weak example indicators from an unverified incident narrative, not a malware signature set. `.pass` may contain credentials: do not print it. A mismatch does not clear the host. A matching plist label or filename does not establish maliciousness or actor attribution.
-
-For an exact approved path, quote it and inspect metadata before deciding whether content acquisition is necessary:
+For an exact approved path with verified parents, inspect the entry before deciding whether content is needed.
 
 ```sh
 p='/Library/LaunchDaemons/com.finder.helper.plist'
@@ -68,9 +64,15 @@ p='/Library/LaunchDaemons/com.finder.helper.plist'
 /usr/bin/readlink "$p"
 ```
 
-`readlink` failing for a regular file is expected. Record symlinks; do not blindly follow them outside approved scope. For a confirmed regular plist, `/usr/bin/plutil -p "$p" > "$EVIDENCE/plist.txt" 2>&1` parses without running the job, but may expose arguments or environment secrets: retain privately and show a redacted view. Inspect `Program`, `ProgramArguments`, `RunAtLoad`, `KeepAlive`, `UserName` and referenced paths. Do not execute the program. A `~` inside a plist is not necessarily expanded; launchd does not automatically apply shell expansion. Verify whether a shell and its command arguments actually resolve it and under which user's home directory.
+`readlink` can fail on a regular file. Use the metadata result to identify the file type. For a verified regular plist on a stable, in-scope path, parse with a trusted patched tool. This example captures arguments and environment values privately if full capture is authorized.
 
-For a confirmed regular executable already in scope, metadata checks can include:
+```sh
+(umask 077; set -C; /usr/bin/plutil -p "$p" > "${EVIDENCE:?}/plist.txt" 2>&1)
+```
+
+Review `Program`, `ProgramArguments`, `RunAtLoad`, `KeepAlive`, `UserName`, and referenced paths. Determine whether the job invokes a shell and which user context would expand any `~` in its arguments. Verify each referenced path separately before reading it. Keep analysis static and avoid executing the program, opening the app, or using Quick Look.
+
+For a confirmed regular executable on a stable, in-scope path, useful checks include:
 
 ```sh
 /usr/bin/shasum -a 256 '/absolute/approved/file'
@@ -80,20 +82,39 @@ For a confirmed regular executable already in scope, metadata checks can include
 /usr/bin/xattr '/absolute/approved/file'
 ```
 
-Do not treat signature validity/notarization as proof of safety or lack of signature as proof of malware. Parse suspicious content only with trusted patched tools, ideally on a protected copy. Do not use Quick Look or open the suspect application.
+Use signature and notarization results as provenance clues. Assess them alongside the file's deployment history and observed behavior.
 
-## Historical logs and limits
+### Examples from an unverified incident narrative
 
-Use a bounded window and narrow predicate, adjusting syntax to the installed OS. For example:
+If the narrative is relevant, check metadata for these weak leads. Here `~` is the verified affected user's home.
+
+- `~/.mainhelper`
+- `~/.pass`
+- `~/.id`
+- `~/.agent`
+- `/Library/LaunchDaemons/com.finder.helper.plist`
+
+Keep `.pass` at metadata level because it may contain credentials. A matching name or label warrants corroboration. A mismatch leaves other paths and persistence methods unresolved.
+
+## Historical logs
+
+Use the smallest useful time window and a predicate tied to the question. Record the window and account context. This example keeps data and diagnostics separate in the approved evidence directory.
 
 ```sh
-/usr/bin/log show --last 2h --style json \
-  --predicate 'process == "sshd" OR subsystem == "com.apple.backgroundtaskmanagement"' \
-  > "$EVIDENCE/unified-log.json" 2>&1
+(
+  umask 077
+  set -C
+  /usr/bin/log show --last 2h --style json \
+    --predicate 'process == "sshd" OR subsystem == "com.apple.backgroundtaskmanagement"' \
+    > "${EVIDENCE:?}/unified-log.json" 2> "${EVIDENCE:?}/unified-log.stderr"
+)
 ```
 
-Unified logs can be redacted, rolled over or absent, and reads can be expensive. Prefer the smallest useful interval. Do not enable private-data logging or reset privacy settings to recover missing history. GUI terminal access and SSH sessions can have different TCC permissions; Full Disk Access is broad and must be an explicitly approved user-controlled step, not a default fix.
+Record failed commands, unavailable intervals, rolled-over logs, and redaction as evidence gaps. GUI and SSH sessions can have different Transparency, Consent, and Control (TCC) access, and root can still encounter TCC restrictions. Leave private-data logging and privacy settings alone during inspection. Full Disk Access is a broad, separately authorized step controlled by the user.
 
-Official references:
+## Official references
+
 - [Apple file-access privacy controls](https://support.apple.com/guide/security/controlling-app-access-to-files-secddd1d86a6/web)
 - [Apple background-task inspection, including dumpbtm](https://support.apple.com/guide/deployment/manage-login-items-background-tasks-mac-depdca572563/1/web/1.0)
+- [Apple launchd job configuration](https://developer.apple.com/library/archive/documentation/MacOSX/Conceptual/BPSystemStartup/Chapters/CreatingLaunchdJobs.html)
+- [Apple macOS stat manual](https://github.com/apple-oss-distributions/file_cmds/blob/main/stat/stat.1)

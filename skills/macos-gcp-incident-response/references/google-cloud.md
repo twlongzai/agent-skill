@@ -1,10 +1,10 @@
 # Google Cloud correlation
 
-Use an existing authorized read-only connector or existing CLI session on a trusted device. Do not sign in on a suspect Mac, print tokens, enumerate secret values, or create credentials. Scope every query to verified projects/organizations/billing accounts; access to one project does not authorize every project visible to the account.
+For supplied reports or exports, verify the recorded account, project, time window, filter, and any stated limits. Mark missing provenance and coverage. If live reads are authorized, use an existing read-only connector or CLI session on a trusted device. Verify the effective identity, including any configured impersonation, and use explicit identifiers for each approved project, folder, organization, or billing account. Visible resources do not expand that scope. Do not sign in on the suspect Mac, expose tokens or secret values, or create new keys or other persistent credentials.
 
-## Inventory and coverage
+## Inventory and log coverage
 
-Selected read-only examples, with placeholders replaced by validated identifiers:
+Use the inventory to establish current access and resources. Verify the project ID and number against the approved target. Replace the example identifiers with verified values and keep sensitive output in the approved evidence area.
 
 ```sh
 gcloud auth list --filter=status:ACTIVE --format='value(account)'
@@ -17,43 +17,49 @@ gcloud iam service-accounts keys list --iam-account=SA_EMAIL --project=PROJECT_I
 gcloud logging sinks list --project=PROJECT_ID --format=json
 ```
 
-Inspect service-account resource IAM policies as well as project policies, especially Service Account Token Creator and Workload Identity User grants and external principal bindings. These can permit impersonation without a new service-account key. These reveal current state, not complete historical state. List key metadata only, never private key material or API key strings. Account creation in Google identity systems is distinct from service account creation: identity-provider/Workspace/Cloud Identity logs may be needed, subject to separate authority and availability.
-
-Record effective audit configuration, including inherited organization/folder settings and exempted principals; retention, exclusions, sink destinations and log-view access. Project IAM policy alone does not reveal all effective controls. Query organization/folder logs only when authorized. A private-log permission denial, absent Data Access configuration, expired retention or wrong resource scope must not become a finding of no abuse.
-
-[Cloud Audit Logs](https://docs.cloud.google.com/logging/docs/audit) separates Admin Activity, Data Access, System Event and Policy Denied logs. Admin Activity is always written; most services' Data Access logs must be enabled, with BigQuery an exception. Audit type and supported fields depend on the actual method/service, so consult its current documentation instead of assuming all API calls are recorded. [Configuration and inheritance](https://docs.cloud.google.com/logging/docs/audit/configure-data-access) matter. Enabling logs now cannot reconstruct past requests and is a configuration change with possible cost/privacy consequences.
-
-Also inventory currently billable resources in the approved projects and regions, matched to the unusual SKUs: running Vertex jobs, deployed endpoints, reservations or provisioned capacity, and relevant compute/storage resources. Use service-specific read-only list/describe tools. Existing resources may keep costing money after credentials are revoked or inference traffic stops; identify each exact resource, owner and dependency before proposing approval-gated containment.
+- **Access paths.** Inspect project and service-account IAM, including Service Account Token Creator, Workload Identity User, and external principal bindings. Impersonation can occur without creating a key. List key metadata only. Use audit events to establish when access changed. To investigate human account creation, use separately authorized Workspace, Cloud Identity, or identity-provider records.
+- **Ongoing costs.** Match unusual SKUs to resources in the approved projects and regions. Check running Vertex AI jobs, deployed endpoints, reservations or provisioned capacity, and relevant compute or storage. Use service-specific read-only list or describe operations. Resources may continue to incur charges after credential revocation or a drop in inference traffic. Record the exact resource, owner, and dependencies for any proposed containment.
+- **Log coverage.** For each scope and interval, record accessible buckets or views, retention, exclusions, sink destinations, and the effective audit configuration, including inherited settings and exempted principals. Verify historical settings where possible. Project IAM alone does not establish effective coverage. Admin Activity is always written. Data Access is generally off by default except for BigQuery. Check System Event and Policy Denied where relevant and confirm log type and fields for the specific service and method. Enabling logs requires approval and applies to future requests. Account for cost and privacy before proposing it. [Cloud Audit Logs](https://docs.cloud.google.com/logging/docs/audit), [Data Access configuration and inheritance](https://docs.cloud.google.com/logging/docs/audit/configure-data-access), [service audit documentation](https://docs.cloud.google.com/logging/docs/audit/services).
 
 ## Bounded queries
 
-Start broad enough to detect relevant services, then narrow. This template returns at most 1,000 records; reaching the limit is an explicit completeness warning. Split into smaller windows or use a verified export/pagination mechanism rather than silently treating the result as exhaustive. Retain query text, project, execution time, errors and raw JSON in the approved evidence area. Set `EVIDENCE` only to an existing approved access-restricted directory. Raw JSON can contain secrets or private request data: redirect it privately as below, then derive a sanitized summary rather than returning it to chat.
+Begin with an explicit UTC interval and the relevant audit log types. Narrow by service or method after confirming where the events are logged. The example uses the entire AuditLog payload type across log categories. Substitute the approved project and incident dates before use. Set `EVIDENCE` to an existing, access-restricted directory approved for raw collection. A new private subdirectory per run keeps retries from overwriting earlier files.
 
 ```sh
-gcloud logging read \
- 'timestamp >= "2026-01-01T00:00:00Z" AND timestamp < "2026-01-02T00:00:00Z" AND protoPayload.@type="type.googleapis.com/google.cloud.audit.AuditLog"' \
- --project=PROJECT_ID --order=asc --limit=1000 --format=json \
- > "$EVIDENCE/audit.json" 2> "$EVIDENCE/audit-errors.txt"
+(
+  umask 077
+  run_dir=$(mktemp -d "${EVIDENCE:?Set the approved evidence directory}/audit.XXXXXXXX") || exit 1
+  status=0
+  gcloud logging read \
+    'timestamp >= "2026-01-01T00:00:00Z" AND timestamp < "2026-01-02T00:00:00Z" AND protoPayload.@type="type.googleapis.com/google.cloud.audit.AuditLog"' \
+    --project=PROJECT_ID --order=asc --limit=1000 --format=json \
+    > "$run_dir/results.json" 2> "$run_dir/stderr.txt" || status=$?
+  printf '%s\n' "$status" > "$run_dir/exit-status.txt" || exit 1
+  printf 'Evidence directory: %s\n' "$run_dir"
+  exit "$status"
+)
 ```
 
-Replace these example dates with the actual incident interval. Useful filters to add after validating names against current service documentation:
+Record the effective identity and scope, exact filter, execution time, exit status, and result count when parseable. Treat permission errors, partial or malformed output, and results at the limit as incomplete. Split capped results into adjacent half-open intervals or use authorized pagination or an existing export. If splitting does not resolve saturation, report the gap. Report zero matches only for the actual accessible query and disclose missing coverage, such as unavailable private logs, disabled Data Access, or expired retention. Keep raw results and error text private. Inspect only necessary fields and share sanitized findings. [gcloud logging read](https://docs.cloud.google.com/sdk/gcloud/reference/logging/read), [Logging query language](https://docs.cloud.google.com/logging/docs/view/logging-query-language).
+
+Use this optional clause after validating the relevant services. Keep a broader pass when the service is unknown.
 
 ```text
 protoPayload.serviceName=("iam.googleapis.com" OR "iamcredentials.googleapis.com" OR "serviceusage.googleapis.com" OR "cloudresourcemanager.googleapis.com" OR "aiplatform.googleapis.com")
 ```
 
-Look for CreateServiceAccount, CreateServiceAccountKey, IAM policy changes, EnableService/BatchEnableServices, credential impersonation and unexpected Vertex AI inference/resource activity. Search method-name substrings initially when versions differ; inspect full names and status in actual entries before classifying an event. Do not limit all investigation to Admin Activity: reads, token minting and inference may be Data Access, with method-specific coverage.
+## Interpreting audit events
 
-Capture event timestamp and receive timestamp, insert ID/log name, service/method/resource, authenticated principal, delegation information, caller IP/user agent, authorization result, request/operation ID, error status, and service-account key resource name when present. Operation-start records do not prove completion; pair long-running-operation outcomes where available. Minimize request payload collection because it may expose private prompts or data.
-
-[Service-account audit examples](https://docs.cloud.google.com/iam/docs/audit-logging/examples-service-accounts) explain key identity fields and impersonation. `serviceAccountKeyName` is not present for every service/request; a service account principal does not identify the human who held its key. Caller IP can represent NAT, proxies or Google infrastructure. Correlation is evidence of association, not attribution.
-
-Verify the exact Vertex AI or Gemini endpoint, region/model and credential type. Google AI Studio/Gemini API and Vertex AI billing/logging are not interchangeable. Use [service-specific audit documentation](https://docs.cloud.google.com/logging/docs/audit/services). Model request/response logging and inference-metadata logging are separate features, not a guarantee that prompts, token counts or every inference are in audit logs. Do not enable sensitive payload logging as an automatic investigative step.
+- Look for service-account and key creation, IAM changes, API enablement, credential impersonation, and unexpected inference or resource activity. Start with substrings such as `CreateServiceAccount`, `CreateServiceAccountKey`, `EnableService`, and `BatchEnableServices` when versions vary. Inspect full method names and statuses before classifying the activity. Reads, token minting, and inference may require Data Access coverage.
+- Record event and receive timestamps, insert ID and log name, service, method, resource, principal, delegation, caller IP and user agent, authorization result, error status, request or operation ID, and key resource name where present. Omit private request payloads from summaries.
+- Distinguish a successful request from a completed change. For example, `EnableService` can return a long-running operation. Look for the final outcome. If the supplied record shows a successful status but no completion, report a successful request and leave completion unverified. A current state read can show whether the API is enabled now. [Service Usage `services.enable`](https://docs.cloud.google.com/service-usage/docs/reference/rest/v1/services/enable).
+- Check whether `serviceAccountKeyName` or delegation fields support the proposed credential path. A service-account principal establishes the identity presented to the service. A human attribution needs independent evidence. Caller IPs can reflect NAT, proxies, or Google infrastructure. [Service-account audit examples](https://docs.cloud.google.com/iam/docs/audit-logging/examples-service-accounts).
+- For model usage, verify the API endpoint, model, location, and credential type. Distinguish the Gemini API used by Google AI Studio (`generativelanguage.googleapis.com`) from Vertex AI, now documented as Gemini Enterprise Agent Platform (`aiplatform.googleapis.com`). Audit logs, inference metadata, and model request/response logging have separate coverage. For inference metadata, check whether the project collected `aiplatform.googleapis.com/inference_request` for the relevant model and interval. Request/response logging can be sampled. Verify the features and settings before drawing conclusions about prompts, token counts, or individual calls. Sensitive payload logging requires approval. [Inference metadata logging](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/capabilities/inference-metadata-logging), [request/response logging](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/capabilities/request-response-logging).
 
 ## Billing and chronology
 
-Read existing Billing reports, cost tables/invoices, and any already-configured billing export. Group by project, service, SKU, usage date/time, location and currency. Compare against normal operations and approved deployments. Distinguish gross cost, credits, adjustments, taxes, invoice month, actual charges and estimates. Record export/report generation time and timezone. A query against an existing BigQuery export can incur query charges; use preview/dry-run and the applicable spending authorization before running a paid query.
+Use existing Billing reports, cost tables, invoices, or an already configured export. Group by project, service, SKU, usage time, location, and currency. Compare with normal usage and approved deployments. Distinguish gross costs, credits, adjustments, taxes, estimated charges, and invoiced amounts. Record the report or export timestamp, its timezone, and the invoice month. Use the query validator or a dry run to estimate BigQuery bytes processed and, for on-demand billing, cost. Verify spending authorization before running a paid query. [BigQuery dry runs](https://docs.cloud.google.com/bigquery/docs/running-queries#dry-run).
 
-Billing data is delayed and updated at service-dependent intervals, so charges posted after containment may reflect earlier usage. New exports may not provide the missing historical scope. Do not promise a fixed delay, perfect per-key cost attribution, or a final loss figure from incomplete data. Cross-check API metrics and audit events with usage time, not just invoice posting time. [Billing reporting and support guidance](https://docs.cloud.google.com/billing/docs/how-to/resolve-issues).
+Correlate usage time with API metrics, audit events, and containment timestamps. Billing updates can lag and charges posted after containment can reflect earlier usage. A new export may omit the needed historical period. State the observed cost and evidence gaps separately, including any limits on per-key attribution. [Cloud Billing reporting and support](https://docs.cloud.google.com/billing/docs/how-to/resolve-issues).
 
-An alerts-only budget does not cap spending. Google also documents service-specific spend-cap budgets; verify eligibility, current behavior, latency and scope before proposing one. Neither should be assumed an immediate universal kill switch. [Budgets](https://docs.cloud.google.com/billing/docs/how-to/budgets) and [spend-cap budgets](https://docs.cloud.google.com/billing/docs/how-to/budgets-spend-caps).
+Alerts-only budgets send notifications. Spend-cap budgets apply to eligible services within a single project and can take time to enforce. Verify the exact project's eligibility, scope, and enforcement behavior before proposing one as containment. [Budgets](https://docs.cloud.google.com/billing/docs/how-to/budgets), [spend-cap budgets](https://docs.cloud.google.com/billing/docs/how-to/budgets-spend-caps).

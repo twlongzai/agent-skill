@@ -67,10 +67,11 @@ The entrypoint and routing approach follows [OpenAI's guidance on rethinking ski
 
 ## Attribution
 
-Some skills started from public work and were adapted for this repository:
+Some skills were adapted from public work or inspired by published case reports:
 
 | Skill | Source |
 | --- | --- |
+| `skills/macos-gcp-incident-response` | Inspired by [林佑儒's first-person account of suspected Mac credential theft and Google Cloud billing abuse](https://www.bnext.com.tw/article/92902/google-cloud-hacked-fake-claude-code-site-mac-trojan), published by BusinessNext (數位時代) on November 4, 2026. The article informed the skill's incident scenario and illustrative file indicators. |
 | `skills/web-design-engineer` | Originally adapted from [ConardLi/garden-skills](https://github.com/ConardLi/garden-skills). Source-aware assets, fact/voice-first copy and browser-audit workflows are also informed by [Leonxlnx/taste-skill 2.5.1](https://github.com/Leonxlnx/taste-skill/tree/d1a2bb41d927083ac7118f60cfc9cdf711810ea0) ([MIT](https://github.com/Leonxlnx/taste-skill/blob/d1a2bb41d927083ac7118f60cfc9cdf711810ea0/LICENSE)); the added records and tools are original implementations, with no upstream asset kit bundled. |
 | `skills/swiftui-expert-skill` | Based on [AvdLee/SwiftUI-Agent-Skill](https://github.com/AvdLee/SwiftUI-Agent-Skill), with added references such as scalable architecture guidance. |
 | Apple Foundation Models example excerpts | See the [sample provenance and dependency notes](skills/apple-foundation-models-skill-legacy/references/sample-project-map.md); retain their upstream notices and sample-specific licenses. |

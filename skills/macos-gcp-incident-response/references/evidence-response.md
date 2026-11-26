@@ -1,51 +1,42 @@
 # Evidence, containment, and billing support
 
-## Minimal evidence acquisition
+## Acquire and track evidence
 
-Agree on the evidence destination, who can access it and retention before collecting. Prefer a clean investigator-controlled encrypted volume or approved repository, not a sync folder or location watched by the suspected malware. A private directory and permissions help access control but are not encryption. Collection on the suspect host is not a forensic disk image and may be tampered with; state that limitation. Escalate to qualified incident responders for high-impact compromise, legal hold or full disk/memory acquisition.
+Before collecting, agree on the destination, access, and retention. Prefer investigator-controlled encrypted storage or an approved evidence repository. A private folder restricts access but does not encrypt its contents. Avoid sync folders and locations the suspected malware can access. Document the limitations of live collection. For high-impact compromise, legal hold, or full disk or memory acquisition, involve qualified incident responders.
 
-For each artifact record:
+Give each artifact an evidence ID. Record what someone else would need to verify the acquisition or repeat the query:
 
-- Case/evidence ID; exact source host and path or cloud resource/query; operator and authority.
-- UTC acquisition start/end, original timestamps/timezone and known clock skew.
-- Method/tool/version, privilege level, command, exit status and collection side effects.
-- Size, ownership, mode, extended attributes and symlink status where relevant.
-- SHA-256 for acquired bytes, source hash when feasible, and copy verification results.
-- Destination and every custody transfer: who, when, purpose, transfer method and receiving hash.
+- Case ID, source host and path or cloud resource and query, operator, and authority.
+- UTC start and end, source timestamps and timezone, and known clock skew.
+- Tool and version, command, privileges, exit status, and side effects.
+- Relevant file metadata, including size, owner, mode, extended attributes, and whether it is a symlink.
+- Destination, SHA-256 of the acquired bytes, source hash when feasible, and copy verification result.
+- Each custody transfer, including who, when, why, how, and the receiving hash.
 
-Do not follow symlinks or recursively acquire unrelated files. Capture file metadata first. When collection of a specific regular file is authorized, copy it without execution into the approved protected destination, preserve metadata as supported, and hash the copy. Hash the source before/after if practical; if hashes differ, retain both observations and explain that the source changed. Do not claim perfect preservation: live copies, timestamps, extended attributes and resource forks need separate consideration. Keep originals separate from working/redacted copies and hash the latter separately. Hashes detect changed bytes; they do not prove origin, collection time or malware identity.
+Capture metadata first. Verify the parent path and check that the authorized source is a regular file. Record any symlink and verify its target separately before reading it. Copy without executing the file or traversing links, and preserve metadata where the tool supports it. Hash the copy and, when practical, the source before and after. If the source changes, retain both observations and flag the copy’s limits. Keep originals separate from working and redacted copies, with separate hashes. Record any limits on preserving timestamps, extended attributes, and resource forks. Use hashes to verify bytes and record provenance separately.
 
-Use UTC timeline entries with evidence references, not a narrative filled by assumptions. At minimum distinguish:
+Build the timeline from evidence IDs and timestamps. Separate a recorded event from what it suggests. For example, a launch job pointing to a file and a successful cloud key creation are two observations. Credential theft and a connection between those events remain hypotheses until supported. Treat indicators from articles as leads and report the limits of a negative inspection.
 
-- Observed: a specific persisted job points to a specific file; a cloud log records a successful key creation.
-- Interpretation: an unusual combination may indicate unauthorized persistence or cloud access.
-- Unknown: initial infection vector, whether credentials left the Mac, human identity behind a principal, or exact cost caused by a particular key.
+## Choose and verify a response
 
-Names from an article are leads only. Do not assert the article's infection chain, campaign or attribution as fact in this case. A negative scoped inspection cannot certify a device free of malware.
+Address ongoing harm first and preserve a recovery path. Select only the actions the evidence supports. Verify the exact target and check workload dependencies before requesting any required approval.
 
-## Proposed response, not automatic execution
+| Evidence | Scoped action and verification |
+| --- | --- |
+| Evidence of abuse involving a specific credential | Prefer disabling it where supported and reversible. Explain affected workloads, any irreversible deletion, and the risk of remaining sessions or tokens. Check credential state and later audit activity. |
+| Active suspicious host behavior | Consider isolation with a recovery path that preserves access for responders. Account for losing the remote session. Capture volatile evidence when feasible before isolation or restart. |
+| Suspicious persistence tied to a specific job and file | Preserve the job definition and resolved target before an approved unload or quarantine. Check how it could relaunch and verify the job and process state afterward. |
+| Ongoing cloud spend linked to a resource, identity, or API | Scope the restriction to the implicated target. Verify dependencies and current Google behavior before broader API or billing changes, which can cause outages or data loss. Check resource state and review usage after billing data updates. |
+| Compromised access or uncertain system integrity | Rotate affected secrets from a trusted device and review sessions, MFA, and unauthorized IAM grants. Consider a trusted rebuild if system integrity remains uncertain. Keep replacement secrets private and avoid creating long-lived keys as a routine response. |
 
-Prioritize ongoing harm and access preservation. Explain evidence tradeoffs and dependencies, get required approval, execute only the exact approved target/action, record results and verify before moving on. Do not take every action in this menu:
+Set a baseline and success criteria for the approved action. Record its result and verify with fresh checks. State the observation window and remaining coverage gaps. Use a user-approved schedule if a later billing check is needed.
 
-1. A suspicious credential with demonstrated abuse: propose a narrowly scoped disable/revocation, explain legitimate workloads affected and possible remaining sessions/tokens. Deleting a key may be irreversible; disabling, where supported, is more reversible. Revoking one credential does not prove all access ended.
-2. Ongoing host activity: propose approved isolation with a safe access/recovery plan. Network changes can sever remote access and are security-sensitive. Do not reboot by default because volatile evidence is lost.
-3. Suspicious persistence: preserve the exact artifact and resolved target before an approved unload/quarantine. Never delete all files matching a generic name. Explain how a job might restart and how to validate persistence removal.
-4. Ongoing cloud expense: propose restricting the abusive identity/resource/API with dependency impact. Project-wide billing/API disablement can cause outages or data loss and is not a routine first step. Confirm current Google documentation before acting.
-5. Recovery: rotate affected secrets from a trusted device under the applicable approval, review account sessions/MFA and unauthorized IAM grants, and consider a trusted rebuild if system integrity is uncertain. Do not export or display replacement secrets or provision persistent access without its required confirmation.
+## Draft or submit a billing-support case
 
-Verification should include fresh persistence/process checks, audit checks for subsequent activity, and delayed billing review with a user-approved schedule when appropriate. Establish a baseline and explicit success criteria; no new observed events during a short window is not proof of eradication.
+Draft from the available facts. Provide the draft inline unless the user requested a file or another authorized destination. Use labeled gaps for missing identifiers, timing, or amounts. Separate the review window from the first and last suspected unauthorized use, and distinguish observed gross cost, the estimated amount in dispute, and the amount invoiced. Keep the report factual even when the abuse or its source remains uncertain.
 
-## Billing-support packet
+Include the affected billing account and projects, case contact and case ID when available, affected services and SKUs, currency, data freshness, and the basis for disputing the charges. Cite evidence IDs for discovery, activity, and any approved containment. Ask Google to investigate and review an adjustment for any charges tied to unauthorized usage. Include only the sanitized attachments needed to support the request, with hashes where applicable. Exclude secrets, recovery codes, full payment-card data, and unnecessary personal information.
 
-Draft a factual packet in the assistant's workspace first. A draft is not authorization to submit, email, upload logs or disclose private data. Verify the current authenticated Cloud Billing support route and the user's account role. Do not invent a fraud-support email address. Use the official [Get Cloud Billing support](https://docs.cloud.google.com/support/docs/get-billing-support) and [Resolve Cloud Billing issues](https://docs.cloud.google.com/billing/docs/how-to/resolve-issues) flows. Direct billing-support access normally requires the Billing Account Administrator role; use the official troubleshooter if access is unavailable, and the reseller support route for reseller-managed accounts. The unknown-charge route for people without an account is not automatically the right route for a compromised account holder.
+Before submission, verify the user's billing-account role and the current authenticated route. Google documents direct contact for Billing Account Administrators, a Support Contact Troubleshooter for some other cases, and a reseller route for reseller-managed accounts. Check which unrecognized-charge process applies based on whether the user has a Cloud Billing account. [Get Cloud Billing support](https://docs.cloud.google.com/support/docs/get-billing-support) and [Resolve Cloud Billing issues](https://docs.cloud.google.com/billing/docs/how-to/resolve-issues).
 
-Include only what is necessary:
-
-- Billing account/project identifiers (redact public copies), case contact and case ID if existing.
-- First/last suspected unauthorized usage in UTC, affected service/SKUs, currency and disputed estimate versus invoiced amount.
-- Concise basis for believing usage was unauthorized, supported by evidence references rather than unsupported attribution.
-- Timeline of discovery, reported access and approved containment; unresolved visibility gaps.
-- A request for investigation and review of an adjustment for the identified charges, without promising entitlement or a refund.
-- Minimal sanitized attachments, their hashes, and an offer to provide additional evidence securely if requested.
-
-Exclude passwords, access tokens, private keys, recovery codes, full payment-card data and unnecessary personal data. Explain exactly which data goes to Google and obtain the required authorization before submitting. Preserve the submitted version, case ID, date and support response. Do not claim the case was filed or adjustment granted without verified confirmation. Track remaining tasks and follow-up dates without inventing commitments or deadlines.
+Identify exactly what would be shared and where, then obtain any required authorization before sending or uploading it. Verify the case was created before reporting submission. Preserve the submitted version, case ID, submission time, and any support response. Record agreed follow-up dates and report an adjustment only after confirmation.
