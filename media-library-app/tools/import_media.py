@@ -49,6 +49,11 @@ DARWIN_DATALESS = 0x40000000
 BUFFER_SIZE = 4 * 1024**2
 CONTROL_DIR = ".media-import"
 UNMATCHED_AAE = "unmatched_adjustment"
+UNMATCHED_GOOGLE_JSON = "unmatched_google_metadata"
+UNRESOLVED_SIDECARS = frozenset((UNMATCHED_AAE, UNMATCHED_GOOGLE_JSON))
+GOOGLE_PHOTOS_SOURCE = "google-photos"
+GOOGLE_MEDIA_KEYS = frozenset(("photoTakenTime", "creationTime", "geoDataExif", "geoData", "googlePhotosOrigin"))
+GOOGLE_SUPPLEMENTAL_NAME = re.compile(r"(?P<name>.+)\.supplemental-metadata(?:\((?P<index>[0-9]+)\))?", re.IGNORECASE)
 EMPTY_DATE = {"rawValue": None, "localDate": None, "offset": None,
               "source": None, "confidence": None}
 
@@ -103,6 +108,7 @@ class Entry:
     note: str | None = None
     capture: dict = field(default_factory=lambda: EMPTY_DATE.copy())
     content: str | None = None
+    association: dict | None = None
 
     @property
     def size(self):
@@ -132,7 +138,9 @@ class Entry:
             row["proposedPath"] = path
         if temporary:
             row["temporaryPath"] = temporary
-        if self.role == UNMATCHED_AAE:
+        if self.association is not None:
+            row["association"] = self.association
+        elif self.role == UNMATCHED_AAE:
             row["association"] = {"status": "unresolved", "reason": "no matching media in the same export folder"}
         return row
 
@@ -148,7 +156,7 @@ class Group:
             return None
         if len(self.entries) == 1:
             entry = self.entries[0]
-            if entry.role == UNMATCHED_AAE:
+            if entry.role in UNRESOLVED_SIDECARS:
                 return ((entry.kind, entry.role, entry.size, entry.digest),)
             return ((entry.kind, entry.size, entry.digest),)
         return tuple((entry.kind, entry.role, entry.size, entry.digest) for entry in self.entries)
@@ -227,8 +235,8 @@ def inventory(source: str, root: Path, exclude: tuple[Path, ...], preserve_unmat
             members.sort(key=lambda entry: (entry.kind, entry.role, normalized(entry.path.name), entry.path.name))
             for entry in members:
                 entry.component_count = len(members)
-            if members[0].role == UNMATCHED_AAE:
-                stable = "\0".join((source, UNMATCHED_AAE, members[0].ref))
+            if members[0].role in UNRESOLVED_SIDECARS:
+                stable = "\0".join((source, members[0].role, members[0].ref))
             else:
                 stable = "\0".join((source, os.fspath(parent.relative_to(root)), normalized(key)))
             identifier = hashlib.sha256(os.fsencode(stable)).hexdigest()[:24]
@@ -243,18 +251,10 @@ def assign_sidecar(entry, media, skipped, preserve_unmatched_aae):
     suffix = extension(path)
     metadata = None
     if suffix == "json":
-        if entry.status == "candidate":
-            try:
-                stream, _ = open_regular(path)
-                with stream:
-                    if entry.size <= 1024**2:
-                        metadata = json.load(stream)
-            except (OSError, ValueError):
-                pass
-        if not isinstance(metadata, dict) or not isinstance(metadata.get("title"), str):
-            metadata = None
-        elif not any(key in metadata for key in ("photoTakenTime", "creationTime", "geoDataExif", "geoData", "googlePhotosOrigin")):
-            metadata = None
+        document = read_sidecar_json(entry)
+        if entry.source == GOOGLE_PHOTOS_SOURCE:
+            return match_google_sidecar(entry, media, document)
+        metadata = google_media_metadata(document)
         if not metadata and not stem.lower().endswith(".supplemental-metadata"):
             entry.status = "skipped" if entry.status == "candidate" else entry.status
             entry.note = entry.note or "unrelated or unrecognized JSON"
@@ -283,18 +283,83 @@ def assign_sidecar(entry, media, skipped, preserve_unmatched_aae):
     if metadata:
         names = [target for target in targets if normalized(target.path.name) == normalized(metadata["title"])]
         if len(names) == 1:
-            shot = metadata.get("photoTakenTime")
-            try:
-                timestamp = datetime.fromtimestamp(int(shot["timestamp"]), timezone.utc)
-                if 1800 <= timestamp.year <= datetime.now(timezone.utc).year + 1:
-                    names[0].capture = {
-                        "rawValue": str(shot["timestamp"]), "localDate": None, "offset": None,
-                        "source": "Google Takeout photoTakenTime (UTC instant)",
-                        "confidence": "corroborated",
-                    }
-            except (KeyError, TypeError, ValueError, OverflowError, OSError):
-                pass
+            assign_takeout_capture(names[0], metadata)
     targets.append(entry)
+
+
+def read_sidecar_json(entry):
+    if entry.status != "candidate" or entry.size > 1024**2:
+        return None
+    try:
+        stream, _ = open_regular(entry.path)
+        with stream:
+            return json.load(stream)
+    except (OSError, ValueError):
+        return None
+
+
+def google_media_metadata(document):
+    if isinstance(document, dict) and isinstance(document.get("title"), str) and GOOGLE_MEDIA_KEYS.intersection(document):
+        return document
+    return None
+
+
+def assign_takeout_capture(target, metadata):
+    shot = metadata.get("photoTakenTime")
+    try:
+        timestamp = datetime.fromtimestamp(int(shot["timestamp"]), timezone.utc)
+        if not 1800 <= timestamp.year <= datetime.now(timezone.utc).year + 1:
+            return
+    except (KeyError, TypeError, ValueError, OverflowError, OSError):
+        return
+    capture = {"rawValue": str(shot["timestamp"]), "localDate": None, "offset": None,
+               "source": "Google Takeout photoTakenTime (UTC instant)", "confidence": "corroborated"}
+    if target.capture["rawValue"] is None:
+        target.capture = capture
+    elif target.capture["rawValue"] != capture["rawValue"]:
+        target.capture.setdefault("alternates", []).append(capture)
+
+
+def match_google_sidecar(entry, media, document):
+    """Honor Takeout's filename convention and keep all unresolved JSON independently."""
+    stem = entry.path.stem
+    supplemental = GOOGLE_SUPPLEMENTAL_NAME.fullmatch(stem)
+    metadata = google_media_metadata(document)
+    original = Path(supplemental["name"] if supplemental else stem)
+    counter = supplemental["index"] if supplemental else None
+    if counter is not None:
+        # The JSON title often still names the unnumbered sibling.
+        original = original.with_name(f"{original.stem}({counter}){original.suffix}")
+    targets = media.get(normalized(original.stem), [])
+    matches = [target for target in targets if target.kind in {"photo", "video"}
+               and normalized(target.path.name) == normalized(original.name)]
+    if len(matches) == 1 and (supplemental or metadata):
+        target = matches[0]
+        entry.key = target.key
+        entry.role = "sidecar"
+        entry.association = {"status": "matched", "method": "takeout_numbered_filename" if counter is not None
+                             else "takeout_exact_filename", "targetSourceRef": target.ref}
+        if metadata:
+            assign_takeout_capture(target, metadata)
+        targets.append(entry)
+        return False
+
+    if len(matches) > 1:
+        subtype, reason = "ambiguous_filename", "multiple media share the required export filename"
+    elif counter is not None:
+        subtype, reason = "numbered_media_missing", "numbered export filename has no matching media"
+    elif supplemental or metadata:
+        subtype, reason = "media_filename_missing", "exact export filename has no matching media"
+    elif isinstance(document, dict) and "sharedAlbumComments" in document:
+        subtype, reason = "album_comments", "shared album metadata does not describe individual media"
+    elif isinstance(document, dict) and {"access", "date", "description", "title"} <= document.keys():
+        subtype, reason = "album_metadata", "album metadata does not describe individual media"
+    else:
+        subtype, reason = "unrecognized_json", "unknown Takeout JSON structure or filename"
+    entry.key = stem
+    entry.role = UNMATCHED_GOOGLE_JSON
+    entry.association = {"status": "unresolved", "reasonSubtype": subtype, "reason": reason}
+    return True
 
 
 def exif_date(buffer):
@@ -498,7 +563,7 @@ def pick_locations(group, destination, reserved, verified):
         for entry in group.entries:
             ref = Path(entry.ref)
             folder = Path(entry.source)
-            if entry.role == UNMATCHED_AAE:
+            if entry.role in UNRESOLVED_SIDECARS:
                 folder /= ".unmatched-sidecars"
             name = add_suffix(ref.name, group.key, suffix) if suffix else ref.name
             relative = os.fspath(folder / ref.parent / name)
@@ -606,7 +671,7 @@ class Journal:
                 continue
             if len(members) == 1:
                 row = members[0]
-                if row["role"] == UNMATCHED_AAE:
+                if row["role"] in UNRESOLVED_SIDECARS:
                     signature = ((row["kind"], row["role"], row["byteCount"], row["sha256"]),)
                 else:
                     signature = ((row["kind"], row["byteCount"], row["sha256"]),)
@@ -688,6 +753,8 @@ def summarize(entries, proposed, duplicates, conflicts, phase, destination, mani
         source[f"{entry.kind}_{entry.status}"] += 1
         if entry.role == UNMATCHED_AAE:
             source[f"unmatched_aae_{entry.status}"] += 1
+        elif entry.role == UNMATCHED_GOOGLE_JSON:
+            source[f"unmatched_google_json_{entry.status}"] += 1
         if entry.kind in {"photo", "video", "sidecar"} and entry.size is not None:
             source["candidate_bytes"] += entry.size
         if entry.status == "copied":
