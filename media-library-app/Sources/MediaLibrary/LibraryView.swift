@@ -113,6 +113,10 @@ private struct GalleryResults: Sendable {
 }
 
 struct LibraryView: View {
+    private final class GridVisibility {
+        var items: Set<String> = []
+    }
+
     @ObservedObject var library: LibraryStore
     @State private var filters = GalleryFilters()
     @State private var results = GalleryResults()
@@ -122,6 +126,7 @@ struct LibraryView: View {
     @State private var inspectorShown = true
     @State private var filtersShown = false
     @State private var listMode = false
+    @State private var gridVisibility = GridVisibility()
     @State private var firstDay = Calendar.current.startOfDay(for: .now)
     @State private var lastDay = Calendar.current.startOfDay(for: .now)
     @FocusState private var gridFocused: Bool
@@ -385,6 +390,19 @@ struct LibraryView: View {
                             .buttonStyle(.plain)
                             .id(item.id)
                             .help(item.relativePath)
+                            .onGeometryChange(for: Bool.self) { geometry in
+                                let space = NamedCoordinateSpace.scrollView(axis: .vertical)
+                                guard let viewport = geometry.bounds(of: space) else { return false }
+                                let tile = geometry.frame(in: space)
+                                return tile.maxY > 0 && tile.minY < viewport.height
+                            } action: { isVisible in
+                                if isVisible {
+                                    gridVisibility.items.insert(item.id)
+                                } else {
+                                    gridVisibility.items.remove(item.id)
+                                }
+                            }
+                            .onDisappear { gridVisibility.items.remove(item.id) }
                         }
                     }
                     .padding(17)
@@ -404,8 +422,11 @@ struct LibraryView: View {
                     let current = selection.flatMap { results.positions[$0] }
                     let next = current.map { min(max(0, $0 + offset), results.items.count - 1) } ?? 0
                     let id = results.items[next].id
+                    guard id != selection else { return }
                     selection = id
-                    scroll.scrollTo(id)
+                    if !gridVisibility.items.contains(id) {
+                        scroll.scrollTo(id)
+                    }
                 }
             }
         }
