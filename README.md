@@ -27,6 +27,7 @@ The shared `name` and `description` frontmatter is intentionally portable. Files
 | --- | --- |
 | `skills/apple-foundation-models-skill-legacy` | Helps build, review, and refactor legacy Apple Foundation Models features in SwiftUI apps for iOS 26 / macOS 26 or earlier only. |
 | `skills/macos-gcp-incident-response` | Guides authorized macOS malware investigations and related Google Cloud credential or billing abuse, with evidence preservation and approval-gated response. |
+| [`skills/macos-media-library`](skills/macos-media-library/SKILL.md) | Guides photo and video inventory, verified copy into one folder, and development of a native SwiftUI macOS library app. |
 | `skills/static-website-builder` | Helps build and improve text-first static sites with plain HTML, CSS, and JavaScript, including multilingual navigation, local Markdown rendering, and a reusable template. |
 | `skills/swiftui-expert-skill` | Guides SwiftUI implementation, review, architecture, state management, performance, and modern API usage. |
 | `skills/web-design-engineer` | Guides visual and interactive front-end work, including pages, prototypes, dashboards, slide decks, and UI mockups. |
@@ -37,6 +38,7 @@ The Apple Foundation Models skill is limited to iOS 26 / macOS 26 or earlier. Th
 Choose by the requested work:
 
 - Use `macos-gcp-incident-response` for explicitly authorized macOS investigations and related Google Cloud credential or billing abuse. The skill does not itself authorize access, containment, or communications.
+- Use `macos-media-library` to preview or consolidate media from selected local, external, or cloud sources, or to build a SwiftUI app for an existing media folder.
 
 - Use `static-website-builder` for text-first static reading sites and their navigation, local Markdown, or language structure; use `web-design-engineer` for visual and interactive web design. Existing project tooling and scope take precedence over a starter template.
 - Use `apple-foundation-models-skill-legacy` for Foundation Models integration targeting iOS 26 / macOS 26 or earlier; add `swiftui-expert-skill` when the work also needs SwiftUI-specific state, layout, navigation, or rendering guidance.
@@ -72,6 +74,7 @@ Some skills were adapted from public work or inspired by published case reports:
 | Skill | Source |
 | --- | --- |
 | `skills/macos-gcp-incident-response` | Inspired by [林佑儒's first-person account of suspected Mac credential theft and Google Cloud billing abuse](https://www.bnext.com.tw/article/92902/google-cloud-hacked-fake-claude-code-site-mac-trojan), published by BusinessNext (數位時代) on November 4, 2026. The article informed the skill's incident scenario and illustrative file indicators. |
+| `skills/macos-media-library` | Draws on Autopilot人生’s [照片盤點與整理順序](https://docs.google.com/document/d/1mMXxpFgEqT-P0clBjrFmZJ_AEPrgRCQPB-giBmyRvXQ/edit), [照片整理成正本](https://docs.google.com/document/d/1O6eEvf6s-HbQ1cLnTBlnpRvSRtZK8Lrzigfsys3h0X4/edit), and [那年今日](https://docs.google.com/document/d/1yofmdTTeEC58G2kqy5BREkK0F9VBJZ4dtsepn7yNn-M/edit) prompts. The supplied [video](https://youtu.be/f-EX_turYY4?si=9c4jhy8nICi1y6ko) was unavailable for content verification. |
 | `skills/web-design-engineer` | Originally adapted from [ConardLi/garden-skills](https://github.com/ConardLi/garden-skills). Source-aware assets, fact/voice-first copy and browser-audit workflows are also informed by [Leonxlnx/taste-skill 2.5.1](https://github.com/Leonxlnx/taste-skill/tree/d1a2bb41d927083ac7118f60cfc9cdf711810ea0) ([MIT](https://github.com/Leonxlnx/taste-skill/blob/d1a2bb41d927083ac7118f60cfc9cdf711810ea0/LICENSE)); the added records and tools are original implementations, with no upstream asset kit bundled. |
 | `skills/swiftui-expert-skill` | Based on [AvdLee/SwiftUI-Agent-Skill](https://github.com/AvdLee/SwiftUI-Agent-Skill), with added references such as scalable architecture guidance. |
 | Apple Foundation Models example excerpts | See the [sample provenance and dependency notes](skills/apple-foundation-models-skill-legacy/references/sample-project-map.md); retain their upstream notices and sample-specific licenses. |
@@ -82,6 +85,7 @@ These skill instructions were created for this repository; bundled third-party e
 
 - `skills/apple-foundation-models-skill-legacy`
 - `skills/macos-gcp-incident-response`
+- `skills/macos-media-library`
 - `skills/static-website-builder`
 - `skills/write-like-human`
 
