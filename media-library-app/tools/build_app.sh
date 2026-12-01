@@ -8,7 +8,8 @@ fi
 
 project_directory="$(cd "$(dirname "$0")/.." && pwd -P)"
 output_directory="$(cd "$1" && pwd -P)"
-app_path="$output_directory/我的媒體庫.app"
+bundle_name="MyMediaLibrary.app"
+app_path="$output_directory/$bundle_name"
 if [[ -e "$app_path" || -L "$app_path" ]]; then
     echo "Destination already exists: $app_path" >&2
     exit 1
@@ -17,7 +18,7 @@ fi
 build_directory="$(mktemp -d "$output_directory/.media-library-build.XXXXXXXX")"
 trap 'rm -rf -- "$build_directory"' EXIT
 
-staged_app="$build_directory/我的媒體庫.app"
+staged_app="$build_directory/$bundle_name"
 mkdir -p "$staged_app/Contents/MacOS" "$staged_app/Contents/Resources"
 sdk="$(xcrun --sdk macosx --show-sdk-path)"
 architecture="$(uname -m)"

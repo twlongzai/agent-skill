@@ -1,0 +1,84 @@
+#!/usr/bin/env python3
+"""Build, install, or update MyMediaLibrary on this Mac."""
+
+import argparse
+import fcntl
+import os
+from pathlib import Path
+import plistlib
+import subprocess
+import sys
+import tempfile
+
+
+TOOLS = Path(__file__).resolve().parent / "tools"
+sys.path.insert(0, str(TOOLS))
+
+from finish_install import APP_BUNDLE, RENAME_EXCL, RENAME_SWAP, rename
+
+
+def bundle_id(info_plist):
+    with info_plist.open("rb") as file:
+        return plistlib.load(file)["CFBundleIdentifier"]
+
+
+def verify_signature(app):
+    subprocess.run(["/usr/bin/codesign", "--verify", "--deep", "--strict", app], check=True)
+
+
+def install(applications, backup_parent):
+    target = applications / APP_BUNDLE
+    expected_id = bundle_id(TOOLS / "Info.plist")
+
+    descriptor = os.open(applications, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        if target.is_symlink():
+            raise ValueError(f"App 路徑是符號連結：{target}")
+        replacing = target.exists()
+        if replacing:
+            info = target / "Contents" / "Info.plist"
+            if not info.is_file() or bundle_id(info) != expected_id:
+                raise ValueError(f"同名項目屬於其他 App 或無法辨識：{target}")
+
+        with tempfile.TemporaryDirectory(prefix=".mymedialibrary-install-", dir=applications) as temporary:
+            staging = Path(temporary)
+            subprocess.run(["/bin/bash", TOOLS / "build_app.sh", staging], check=True)
+            new_app = staging / APP_BUNDLE
+            verify_signature(new_app)
+
+            if replacing:
+                backup = Path(tempfile.mkdtemp(prefix="Media-Library-App-Backup.", dir=backup_parent))
+                subprocess.run(["/usr/bin/ditto", target, backup / target.name], check=True)
+                print(f"舊版備份位於 {backup}", flush=True)
+
+            rename(new_app, target, RENAME_SWAP if replacing else RENAME_EXCL)
+            try:
+                verify_signature(target)
+            except BaseException:
+                if replacing:
+                    rename(new_app, target, RENAME_SWAP)
+                else:
+                    rename(target, new_app, RENAME_EXCL)
+                raise
+
+        print(f"已安裝 {target}")
+    finally:
+        os.close(descriptor)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--applications", type=Path, default=Path("/Applications"))
+    parser.add_argument("--backup-parent", type=Path, default=Path.home())
+    args = parser.parse_args()
+    try:
+        install(args.applications.resolve(strict=True), args.backup_parent.resolve(strict=True))
+    except BlockingIOError:
+        sys.exit("已有其他安裝程序使用此目的地，請等它完成後再試。")
+    except (OSError, ValueError, KeyError, plistlib.InvalidFileException, subprocess.CalledProcessError) as error:
+        sys.exit(f"安裝中止：{error}")
+
+
+if __name__ == "__main__":
+    main()

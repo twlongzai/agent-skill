@@ -12,6 +12,7 @@ import tempfile
 
 RENAME_SWAP = 0x00000002
 RENAME_EXCL = 0x00000004
+APP_BUNDLE = "MyMediaLibrary.app"
 
 
 def rename(path, destination, flags):
@@ -25,7 +26,7 @@ def rename(path, destination, flags):
 
 def publish(staging, media_destination, applications):
     staged_library = staging / "assembled"
-    staged_app = staging / "我的媒體庫.app"
+    staged_app = staging / APP_BUNDLE
     app_destination = applications / staged_app.name
     if not (staged_library / ".media-import" / "manifest.jsonl").is_file():
         raise ValueError("找不到已驗證的暫存媒體庫")
