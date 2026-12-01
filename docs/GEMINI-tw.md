@@ -100,18 +100,20 @@ Get-ChildItem (Join-Path $repo "skills") -Directory | ForEach-Object {
 
 ## 使用
 
-Gemini／Antigravity 會先讀取 skill 的名稱與 description，相關時再啟用完整內容。直接在 prompt 指定名稱可提高確定性：
+Gemini CLI 與 Google Antigravity 會先讀取技能名稱與 `description` 欄位，在工作需要時載入完整內容。你也可以在提示中直接指定技能名稱。
 
-| Skill | 明確指定範例 |
+| 技能 | 提示範例 |
 | --- | --- |
-| `apple-foundation-models-skill-legacy` | `Use the apple-foundation-models-skill-legacy to review this tool-calling session for iOS 26 / macOS 26.` |
-| `macos-gcp-incident-response` | `Use the macos-gcp-incident-response skill to investigate this authorized Mac and related Google Cloud project, preserve evidence, and propose scoped response actions.` |
-| `static-website-builder` | `Use the static-website-builder skill to turn these notes into a multilingual docs site.` |
-| `swiftui-expert-skill` | `Use the swiftui-expert-skill to refactor state ownership in this feature.` |
-| `web-design-engineer` | `Use the web-design-engineer skill to redesign this interactive dashboard.` |
-| `write-like-human` | `Use the write-like-human skill to revise this proposal while preserving every fact.` |
+| `apple-foundation-models-skill-legacy` | `使用 apple-foundation-models-skill-legacy 技能檢查這個以 iOS 26 或 macOS 26 為目標、會呼叫工具的工作階段。` |
+| `macos-gcp-incident-response` | `使用 macos-gcp-incident-response 技能調查這台 Mac 與相關的 Google Cloud 專案，依授權範圍保全證據並提出應變措施。` |
+| `macos-media-library` | `使用 macos-media-library 技能盤點指定資料夾中的照片與影片，僅預覽匯入媒體庫的結果。` |
+| `macos-photos-video-covers` | `使用 macos-photos-video-covers 技能盤點「待重做封面」相簿，從每支影片的後半段挑選適合作為封面的影格。` |
+| `static-website-builder` | `使用 static-website-builder 技能把這些筆記整理成多語文件網站。` |
+| `swiftui-expert-skill` | `使用 swiftui-expert-skill 技能重構這項 SwiftUI 功能的狀態歸屬。` |
+| `web-design-engineer` | `使用 web-design-engineer 技能重新設計這個互動式儀表板。` |
+| `write-like-human` | `使用 write-like-human 技能修訂這份提案，保留所有事實。` |
 
-Gemini CLI 可能在 activation 時要求同意；檢查顯示的 skill 路徑後再核准。
+Gemini CLI 啟用技能時可能會徵求同意。請先確認畫面顯示的技能路徑，再核准啟用。
 
 ## 更新與移除
 

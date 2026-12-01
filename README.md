@@ -10,14 +10,14 @@ Each `SKILL.md` provides task routing, essential constraints, and completion cri
 
 ## Installation and Usage
 
-Choose the guide for your agent. Each guide includes project and personal installation, configuration, verification, invocation examples, updates, and removal.
+Choose your agent and language. Each guide includes project and personal installation, configuration, verification, invocation examples, updates, and removal.
 
-| Agent | Guide |
-| --- | --- |
-| OpenAI Codex | [Codex installation and usage](docs/CODEX.md) |
-| Claude Code or Claude Cowork | [Claude installation and usage](docs/CLAUDE.md) |
-| Gemini CLI or Google Antigravity | [Gemini and Google AI installation and usage](docs/GEMINI.md) |
-| GitHub Copilot | [Copilot installation and usage](docs/COPILOT.md) |
+| Agent | English | 繁體中文（台灣） |
+| --- | --- | --- |
+| OpenAI Codex | [Codex guide](docs/CODEX-en.md) | [Codex 安裝與使用](docs/CODEX-tw.md) |
+| Claude Code or Claude Cowork | [Claude guide](docs/CLAUDE-en.md) | [Claude 安裝與使用](docs/CLAUDE-tw.md) |
+| Gemini CLI or Google Antigravity | [Gemini and Antigravity guide](docs/GEMINI-en.md) | [Gemini 與 Antigravity 安裝與使用](docs/GEMINI-tw.md) |
+| GitHub Copilot | [Copilot guide](docs/COPILOT-en.md) | [Copilot 安裝與使用](docs/COPILOT-tw.md) |
 
 The shared `name` and `description` frontmatter is intentionally portable. Files under a skill's `agents/` directory are optional product metadata; an agent that does not recognize one of those files can ignore it and still use the skill through `SKILL.md`.
 

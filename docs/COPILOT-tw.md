@@ -80,18 +80,20 @@ Copilot 會依 skill description 自動決定是否載入。CLI 的 `/skills` �
 
 ## 使用
 
-自然描述工作即可讓 Copilot 自動觸發。要明確指定時，在 prompt 使用 `/skill-name`：
+描述工作內容時，Copilot 可自動選用相關技能。你也可以在提示中輸入 `/skill-name` 來指定技能。
 
-| Skill | 明確指定範例 |
+| 技能 | 提示範例 |
 | --- | --- |
-| `apple-foundation-models-skill-legacy` | `Use the /apple-foundation-models-skill-legacy skill to review this Foundation Models feature for iOS 26 / macOS 26.` |
-| `macos-gcp-incident-response` | `Use the /macos-gcp-incident-response skill to investigate this authorized Mac and related Google Cloud project, preserve evidence, and propose scoped response actions.` |
-| `static-website-builder` | `Use the /static-website-builder skill to build a text-first docs site.` |
-| `swiftui-expert-skill` | `Use the /swiftui-expert-skill skill to review this SwiftUI architecture.` |
-| `web-design-engineer` | `Use the /web-design-engineer skill to improve this landing page.` |
-| `write-like-human` | `Use the /write-like-human skill to revise this release note naturally.` |
+| `apple-foundation-models-skill-legacy` | `使用 /apple-foundation-models-skill-legacy 檢查這項以 iOS 26 或 macOS 26 為目標的 Foundation Models 功能。` |
+| `macos-gcp-incident-response` | `使用 /macos-gcp-incident-response 調查這台 Mac 與相關的 Google Cloud 專案，依授權範圍保全證據並提出應變措施。` |
+| `macos-media-library` | `使用 /macos-media-library 盤點指定資料夾中的照片與影片，僅預覽匯入媒體庫的結果。` |
+| `macos-photos-video-covers` | `使用 /macos-photos-video-covers 盤點「待重做封面」相簿，從每支影片的後半段挑選適合作為封面的影格。` |
+| `static-website-builder` | `使用 /static-website-builder 建立以文字內容為主的文件網站。` |
+| `swiftui-expert-skill` | `使用 /swiftui-expert-skill 檢查這個 SwiftUI 架構。` |
+| `web-design-engineer` | `使用 /web-design-engineer 改善這個登陸頁面。` |
+| `write-like-human` | `使用 /write-like-human 修訂這份版本更新說明，讓文字更自然。` |
 
-Project skills 隨 repository 一起提供給 Copilot cloud agent、code review 及支援的 IDE agent mode；personal skills 不會自動上傳到 GitHub repository。
+專案技能隨儲存庫提供給 Copilot 雲端代理程式、程式碼審查和支援的 IDE 代理模式。個人技能留在本機，GitHub 不會自動上傳這些技能。
 
 ## 更新與移除
 

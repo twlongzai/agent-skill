@@ -37,7 +37,7 @@ mkdir -p "$HOME/.claude/skills"
 cp -R "$REPO"/skills/* "$HOME/.claude/skills/"
 ```
 
-個人 skill 套用到所有 Claude Code 專案。Claude Code v2.1.203 以上也支援以 symbolic link 指向本專案的個別 skill；可套用 [Codex 文件中的 link 迴圈](CODEX.md#以-symbolic-link-追蹤更新)，但將目標改成 `~/.claude/skills`。
+個人 skill 套用到所有 Claude Code 專案。Claude Code v2.1.203 以上也支援以 symbolic link 指向本專案的個別 skill。使用 Codex 文件中的指令時，請將目標改成 `~/.claude/skills`。[以 symbolic link 追蹤更新](CODEX-tw.md#以-symbolic-link-追蹤更新)
 
 Windows 可用 PowerShell 複製：
 
@@ -87,16 +87,18 @@ done
 
 ## 使用
 
-Claude 會依工作內容與 `description` 自動觸發，也可以在 Claude Code、Chat 或 Cowork 用 `/skill-name` 明確指定：
+Claude 會依工作內容與技能的 `description` 欄位自動選用技能。在 Claude Code、Claude Chat 或 Claude Cowork 中，你也可以輸入 `/skill-name` 來指定技能。
 
-| Skill | 明確指定範例 |
+| 技能 | 提示範例 |
 | --- | --- |
-| `apple-foundation-models-skill-legacy` | `/apple-foundation-models-skill-legacy review this Foundation Models session design for iOS 26 / macOS 26` |
-| `macos-gcp-incident-response` | `/macos-gcp-incident-response investigate this authorized Mac and related Google Cloud project, preserve evidence, and propose scoped response actions.` |
-| `static-website-builder` | `/static-website-builder build a bilingual documentation site from these Markdown files` |
-| `swiftui-expert-skill` | `/swiftui-expert-skill review this view's state ownership and navigation` |
-| `web-design-engineer` | `/web-design-engineer improve this dashboard's visual hierarchy and interactions` |
-| `write-like-human` | `/write-like-human revise this report without changing its claims` |
+| `apple-foundation-models-skill-legacy` | `/apple-foundation-models-skill-legacy 檢查這個以 iOS 26 或 macOS 26 為目標的 Foundation Models 工作階段設計。` |
+| `macos-gcp-incident-response` | `/macos-gcp-incident-response 調查這台 Mac 與相關的 Google Cloud 專案，依授權範圍保全證據並提出應變措施。` |
+| `macos-media-library` | `/macos-media-library 盤點指定資料夾中的照片與影片，僅預覽匯入媒體庫的結果。` |
+| `macos-photos-video-covers` | `/macos-photos-video-covers 盤點「待重做封面」相簿，從每支影片的後半段挑選適合作為封面的影格。` |
+| `static-website-builder` | `/static-website-builder 將這些 Markdown 檔案做成雙語文件網站。` |
+| `swiftui-expert-skill` | `/swiftui-expert-skill 檢查這個 SwiftUI 畫面的狀態歸屬與導覽。` |
+| `web-design-engineer` | `/web-design-engineer 改善這個儀表板的視覺層次與互動。` |
+| `write-like-human` | `/write-like-human 修訂這份報告並保留原有主張。` |
 
 ## 更新與移除
 
