@@ -28,6 +28,7 @@ The shared `name` and `description` frontmatter is intentionally portable. Files
 | `skills/apple-foundation-models-skill-legacy` | Helps build, review, and refactor legacy Apple Foundation Models features in SwiftUI apps for iOS 26 / macOS 26 or earlier only. |
 | `skills/macos-gcp-incident-response` | Guides authorized macOS malware investigations and related Google Cloud credential or billing abuse, with evidence preservation and approval-gated response. |
 | [`skills/macos-media-library`](skills/macos-media-library/SKILL.md) | Guides photo and video inventory, verified copy into one folder, and development of a native SwiftUI macOS library app. |
+| [`skills/macos-photos-video-covers`](skills/macos-photos-video-covers/SKILL.md) | Finds, improves, and restores video covers in Photos.app, with local frame analysis and concurrency sized to available memory. |
 | `skills/static-website-builder` | Helps build and improve text-first static sites with plain HTML, CSS, and JavaScript, including multilingual navigation, local Markdown rendering, and a reusable template. |
 | `skills/swiftui-expert-skill` | Guides SwiftUI implementation, review, architecture, state management, performance, and modern API usage. |
 | `skills/web-design-engineer` | Guides visual and interactive front-end work, including pages, prototypes, dashboards, slide decks, and UI mockups. |
@@ -39,6 +40,7 @@ Choose by the requested work:
 
 - Use `macos-gcp-incident-response` for explicitly authorized macOS investigations and related Google Cloud credential or billing abuse. The skill does not itself authorize access, containment, or communications.
 - Use `macos-media-library` to preview or consolidate media from selected local, external, or cloud sources, or to build a SwiftUI app for an existing media folder.
+- Use `macos-photos-video-covers` to find or replace video poster frames in Photos.app.
 
 - Use `static-website-builder` for text-first static reading sites and their navigation, local Markdown, or language structure; use `web-design-engineer` for visual and interactive web design. Existing project tooling and scope take precedence over a starter template.
 - Use `apple-foundation-models-skill-legacy` for Foundation Models integration targeting iOS 26 / macOS 26 or earlier; add `swiftui-expert-skill` when the work also needs SwiftUI-specific state, layout, navigation, or rendering guidance.

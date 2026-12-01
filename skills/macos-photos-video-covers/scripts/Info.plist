@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "https://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleIdentifier</key>
+    <string>com.confludata.skills.photos-video-covers</string>
+    <key>CFBundleName</key>
+    <string>Photos Video Covers</string>
+    <key>NSPhotoLibraryUsageDescription</key>
+    <string>Read selected Photos videos and previews to recommend poster frames on this Mac.</string>
+</dict>
+</plist>
