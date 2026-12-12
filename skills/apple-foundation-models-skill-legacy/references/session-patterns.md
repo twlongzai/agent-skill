@@ -2,7 +2,7 @@
 
 **Legacy scope:** These patterns are only for iOS 26 / macOS 26 or earlier, subject to each API's minimum OS availability. For new iOS 27 / macOS 27 features, see [What's new in the Foundation Models framework — WWDC26 session 241](https://developer.apple.com/videos/play/wwdc2026/241/).
 
-Use these patterns when implementing or reviewing `FoundationModels` code.
+Jump to [availability](#availability-gate), [plain text](#plain-text-response), [instructions](#instructions-plus-prompt), [schema](#structured-generation), [streaming](#streaming-structured-output), [tools](#tool-calling), [errors and cancellation](#streaming-lifecycle-and-errors), [context](#transcript-and-context) or [prewarming](#prewarming).
 
 ## Choose The Affected Pattern
 
@@ -26,7 +26,7 @@ case .unavailable(let reason):
 }
 ```
 
-Use `model.availability` when the UI must explain why the feature is blocked. Use `model.isAvailable` only when a simple boolean gate is enough.
+Gate actions on the selected model’s availability, normally `SystemLanguageModel.default.availability`. Distinguish `deviceNotEligible`, `appleIntelligenceNotEnabled` and `modelNotReady` when the UI explains a blocked feature. Use `model.isAvailable` when a boolean gate suffices.
 
 ## Plain Text Response
 

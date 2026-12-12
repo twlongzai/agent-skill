@@ -2,6 +2,8 @@
 
 Use this reference when the task changes or reviews site architecture, layout, shared components or accessibility. These are defaults for new text-first static information sites; retain established layouts for targeted edits.
 
+Jump to [architecture](#site-architecture), [navigation](#navigation-model), [reading layout](#content-first-layout), [visual system](#visual-system), [components](#component-responsibilities), [HTML shell](#page-shell-contract), [accessibility](#accessibility) or [verification](#verification).
+
 ## Site Architecture
 
 - Make `index.html` the canonical entrance.
@@ -23,6 +25,8 @@ Use this reference when the task changes or reviews site architecture, layout, s
 - Prefer relative links so the site can work from `file://`, localhost, or static hosting.
 
 ## Navigation Model
+
+Prefer ordinary section anchors. Test focus, scroll position and fixed-header offsets. If `scrollIntoView` also scrolls the parent of an embedded preview, target the intended container with `scrollTop` or its window with `window.scrollTo`. Keep working implementations intact.
 
 Use a two-level navigation model:
 
@@ -49,6 +53,8 @@ Expected behavior:
 
 For technical docs, tutorials, essays, and fiction, optimize for sustained reading:
 
+- Make the next topic easy to find in a manual. For serialized writing, show chapter order and reading progress.
+- Prefer Grid or Flexbox for layout and `text-wrap: pretty` for prose and headings where supported.
 - Use a content width around 760-960px for prose-heavy pages.
 - Use generous line height, usually 1.55-1.75.
 - Keep paragraphs readable; avoid full-width prose on wide monitors.
@@ -60,6 +66,8 @@ For technical docs, tutorials, essays, and fiction, optimize for sustained readi
 - Keep fenced-code color themes centralized in `site.css`, and let the highlighter add token spans after static HTML or Markdown has rendered.
 
 ## Visual System
+
+Match the surrounding pages' color balance, type scale, spacing, radii and density. Use emoji as icons only when that convention belongs to the site. For new documentation, avoid decorative purple-pink-blue gradients and unrelated artwork that compete with the text.
 
 Use a restrained design system:
 
@@ -197,6 +205,7 @@ Markdown-rendered pages use the same shell and add the parser, sanitizer, and a 
 - Keep `aria-current="page"` on the active page link.
 - Update `aria-expanded` on the sidebar toggle and `aria-hidden` on the sidebar.
 - Ensure keyboard focus is visible.
+- Style hover, `:focus-visible`, active and disabled states wherever the controls support them.
 - Remove hidden drawer controls from the Tab order when the mobile drawer is closed; restore them on opening. Return focus to the toggle if closing while focus is inside the drawer.
 
 ## Verification

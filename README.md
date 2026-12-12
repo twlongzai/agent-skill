@@ -25,14 +25,14 @@ The shared `name` and `description` frontmatter is intentionally portable. Files
 
 | Skill | Purpose |
 | --- | --- |
-| `skills/apple-foundation-models-skill-legacy` | Helps build, review, and refactor legacy Apple Foundation Models features in SwiftUI apps for iOS 26 / macOS 26 or earlier only. |
-| `skills/macos-gcp-incident-response` | Guides authorized macOS malware investigations and related Google Cloud credential or billing abuse, with evidence preservation and approval-gated response. |
+| [`skills/apple-foundation-models-skill-legacy`](skills/apple-foundation-models-skill-legacy/SKILL.md) | Helps build, review, and refactor legacy Apple Foundation Models features in SwiftUI apps for iOS 26 / macOS 26 or earlier only. |
+| [`skills/macos-gcp-incident-response`](skills/macos-gcp-incident-response/SKILL.md) | Guides authorized macOS malware investigations and related Google Cloud credential or billing abuse, with evidence preservation and approval-gated response. |
 | [`skills/macos-media-library`](skills/macos-media-library/SKILL.md) | Guides photo and video inventory, verified copy into one folder, and development of a native SwiftUI macOS library app. |
 | [`skills/macos-photos-video-covers`](skills/macos-photos-video-covers/SKILL.md) | Finds, improves, and restores video covers in Photos.app, with local frame analysis and concurrency sized to available memory. |
-| `skills/static-website-builder` | Helps build and improve text-first static sites with plain HTML, CSS, and JavaScript, including multilingual navigation, local Markdown rendering, and a reusable template. |
-| `skills/swiftui-expert-skill` | Guides SwiftUI implementation, review, architecture, state management, performance, and modern API usage. |
-| `skills/web-design-engineer` | Guides visual and interactive front-end work, including pages, prototypes, dashboards, slide decks, and UI mockups. |
-| `skills/write-like-human` | Guides drafting, rewriting, polishing, summarizing, tone adaptation, and prose review so writing stays natural, specific, and credible. |
+| [`skills/static-website-builder`](skills/static-website-builder/SKILL.md) | Helps build and improve text-first static sites with plain HTML, CSS, and JavaScript, including multilingual navigation, local Markdown rendering, and a reusable template. |
+| [`skills/swiftui-expert-skill`](skills/swiftui-expert-skill/SKILL.md) | Guides SwiftUI implementation, review, architecture, state management, performance, and modern API usage. |
+| [`skills/web-design-engineer`](skills/web-design-engineer/SKILL.md) | Guides visual and interactive front-end work, including pages, prototypes, dashboards, slide decks, and UI mockups. |
+| [`skills/write-like-human`](skills/write-like-human/SKILL.md) | Guides drafting, rewriting, polishing, summarizing, tone adaptation, and prose review so writing stays natural, specific, and credible. |
 
 The Apple Foundation Models skill is limited to iOS 26 / macOS 26 or earlier. This is a limit on the skill's guidance; each API still has its own minimum OS requirement. For new features in iOS 27 / macOS 27, refer to [What's new in the Foundation Models framework — WWDC26 session 241](https://developer.apple.com/videos/play/wwdc2026/241/).
 
@@ -41,12 +41,22 @@ Choose by the requested work:
 - Use `macos-gcp-incident-response` for explicitly authorized macOS investigations and related Google Cloud credential or billing abuse. The skill does not itself authorize access, containment, or communications.
 - Use `macos-media-library` to preview or consolidate media from selected local, external, or cloud sources, or to build a SwiftUI app for an existing media folder.
 - Use `macos-photos-video-covers` to find or replace video poster frames in Photos.app.
-
 - Use `static-website-builder` for text-first static reading sites and their navigation, local Markdown, or language structure; use `web-design-engineer` for visual and interactive web design. Existing project tooling and scope take precedence over a starter template.
 - Use `apple-foundation-models-skill-legacy` for Foundation Models integration targeting iOS 26 / macOS 26 or earlier; add `swiftui-expert-skill` when the work also needs SwiftUI-specific state, layout, navigation, or rendering guidance.
 - Use `write-like-human` for an actual prose drafting or editing task. A small correction may leave already suitable wording unchanged.
 
 Combine skills only when their distinct capabilities help the request. Shared constraints may intentionally appear in independently installable skills; do not remove them solely because another skill contains similar wording.
+
+## Maintaining the skills
+
+| Decision | How to apply it here |
+| --- | --- |
+| When should the skill trigger? | Lead the description with the task and distinguish the closest alternative. An offline manual and an interactive dashboard need different guidance. |
+| Which details are needed now? | Keep essential decisions in the entrypoint. Link the relevant section for paths such as streaming, localization or restoring a batch. |
+| How much discretion is safe? | Leave tone and composition flexible. For external effects, identify the authorized target, previous state, verification and recovery path. |
+| What counts as done? | Check the primary outcome and the relevant failure path. Fix new regressions, rerun checks and identify unverified work. |
+
+Run `python3 evals/check.py` with PyYAML to check the packages and fixtures, then test selection and behavior separately.
 
 ## Verification and Limitations
 

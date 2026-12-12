@@ -1,45 +1,30 @@
 ---
 name: apple-foundation-models-skill-legacy
-description: "Use when building, reviewing, or refactoring legacy SwiftUI FoundationModels features for iOS 26 / macOS 26 or earlier, including corresponding iPadOS and visionOS releases. Covers LanguageModelSession, on-device availability, guided generation, streaming, tools, and model-specific prompts; excludes iOS 27 / macOS 27 features."
+description: "Implements and reviews Apple Foundation Models (FoundationModels) in SwiftUI apps targeting iOS 26 / macOS 26 or earlier and corresponding iPadOS and visionOS releases. Covers on-device LanguageModelSession, guided generation, streaming, tools and prompts. Excludes OS 27 features and UI-only changes."
 ---
 
-# Apple Foundation Models Skill (Legacy)
+# Apple Foundation Models (legacy)
 
-**Legacy scope:** This skill is only for iOS 26 / macOS 26 or earlier, including the corresponding iPadOS and visionOS releases. This limits the guidance, not each API's minimum OS requirement; check SDK availability and provide fallbacks for earlier deployment targets. For new Foundation Models features in iOS 27 / macOS 27, refer to [What's new in the Foundation Models framework — WWDC26 session 241](https://developer.apple.com/videos/play/wwdc2026/241/).
+Identify the target OS, SDK, calling code and expected model output. For mixed targets, isolate the legacy path and consult [WWDC26 session 241](https://developer.apple.com/videos/play/wwdc2026/241/) for new OS 27 features. Check each API’s actual minimum version and keep fallbacks for earlier targets.
 
-Use this skill for on-device `FoundationModels` features within that legacy scope. Preserve the local inference path and the app's existing architecture, readiness states, permissions, and user authorization. Add network access when the product requires it.
+Preserve the app’s architecture, local inference and readiness states. Add network access only for an authorized product requirement. Before adapting an excerpt, check its host dependencies, provenance and license in the [sample map](references/sample-project-map.md).
 
-## Route By Task
+## Choose the affected behavior
 
-Choose the relevant path; a prompt edit or focused review needs only the references and checks that bear on that change.
+| Task | Decision and evidence |
+| --- | --- |
+| Model unavailable | Check [availability](references/session-patterns.md#availability-gate) before generation. Map device eligibility, Apple Intelligence settings and model readiness to the appropriate UI. Verify both ready and blocked paths. |
+| Session or streaming | Reuse a session for related turns. Serialize requests per session and stream only when partial output helps. Check [lifecycle and errors](references/session-patterns.md#streaming-lifecycle-and-errors) on replacement or exit. Cancel the previous task and prevent late updates from overwriting a newer result. |
+| Prompt or schema | Separate stable `Instructions` from request data in `Prompt`. Use [guided generation](references/session-patterns.md#structured-generation) with `@Generable` and `@Guide` for fixed fields and counts, or `GeneratedContent` for dynamic schemas. Follow the [prompt guide](references/prompting-and-adaptation.md) to compare representative inputs on the target model, changing one variable at a time. |
+| Latency or context | Inspect [transcript growth](references/session-patterns.md#transcript-and-context). Consider [prewarming](references/session-patterns.md#prewarming) only with at least a second of natural lead time. Measure the same interaction on the target device before claiming a speedup. |
+| Adapter proposal | Check [adapter constraints](references/prompting-and-adaptation.md#when-to-consider-adapters). Document the remaining quality gap, compatible model version, evaluation data and deployment requirements before recommending training. |
 
-| Task | Read and do | Completion evidence |
-| --- | --- | --- |
-| Review existing code | Read the relevant session, output, streaming, or tool pattern in `references/session-patterns.md`; inspect the affected caller and lifecycle. | Report actionable findings with file locations, effect, and evidence; distinguish static conclusions from runtime assumptions. State when no issue was found. |
-| Implement or refactor | Check target OS/SDK and the app's existing availability gate; use `references/session-patterns.md` for the affected behavior and `references/sample-project-map.md` for a concrete example. | Verify the changed path with the smallest useful check: compilation for API changes, lifecycle/error checks for streaming, or tool-result checks for actions. Report checks run and remaining device requirements. |
-| Adjust prompts or generation quality | Read `references/prompting-and-adaptation.md`; preserve the Apple device model's useful examples and schema constraints. Change one variable at a time. | Compare representative inputs against the task's quality requirements on the target OS/model when available. Report the comparison, or label the edit as unvalidated when generation cannot be run. |
-| Evaluate an adapter | Read the version and deployment constraints in `references/prompting-and-adaptation.md` before proposing training. | Establish target OS/model compatibility, an evaluation dataset, and deployment requirements before recommending adapter work. |
+## Verify tool actions independently
 
-## Core Decisions
+For [tool calls](references/session-patterns.md#tool-calling), enforce permissions and user authorization in app or tool code. Return compact results. Require a receipt or an app-state check before marking an action complete. Keep the input after a failed or unverified action. If the model says it added a reminder but the save timed out, report the action as unverified and reconcile the reminder store before any retry.
 
-- Gate model-backed actions on `SystemLanguageModel.default.availability`; distinguish `deviceNotEligible`, `appleIntelligenceNotEnabled`, and `modelNotReady` when the UI needs reasons. Keep required app readiness states.
-- Put durable policy and role constraints in `Instructions`, and request facts and user content in `Prompt` or `@PromptBuilder`.
-- Use `@Generable` and `@Guide` for predictable fields, counts, or enums; use dynamic `GeneratedContent` when a static type is unsuitable.
-- Reuse a session for related conversation turns. Follow existing ownership; long-lived or shared workflows may need a service, view model, or actor.
-- Use streaming when partial rendering benefits the UI. Cancel in-flight work on departure or replacement, and avoid overlapping requests on one session.
-- Return compact tool results. Treat a generated reply and a verified tool action as separate outcomes; preserve input after failure or an unverified action.
-- Prewarm when an upcoming user interaction gives at least one second of useful lead time. Loading and latency improvements are not guaranteed.
+## Deliver
 
-## Evidence And Limits
+For reviews, trace the caller and report the location, evidence and user impact of each finding, or state when none was found. For implementation, build the affected target when APIs change and exercise the relevant success and failure paths. Fix regressions introduced by the change and rerun affected checks.
 
-If the SDK, host dependencies, eligible device, model readiness, permissions, or required data are unavailable, complete the independent work and identify the exact unverified behavior and the next check. Do not report an unrun build, generation, or external action as successful. Avoid retrying a side-effecting tool until its previous outcome is known.
-
-Scope verification to the task: a prose-only prompt review does not require a full app build. Read sample provenance and host requirements before copying or attempting to run an excerpt. Keep tool authorization enforced in app/tool code; prompt instructions do not grant system permissions.
-
-When evaluating this skill's routing or workload, test GPT-6 Astra, Sol, and Luna separately. Results from one model do not establish the others' behavior. These agent tests are separate from generation-quality tests of Apple's on-device model.
-
-## References On Demand
-
-- `references/session-patterns.md`: availability, session/output selection, streaming, tools, context, prewarming, and conditional project architecture.
-- `references/prompting-and-adaptation.md`: prompt design, OS/model changes, schema, and OS 26 adapter constraints.
-- `references/sample-project-map.md`: specific local examples, upstream sources, host dependencies, licenses, and validation limits.
+Report what compiled, what ran on a device and which actions were confirmed. If permissions, model readiness or host dependencies block a check, finish independent work and name the missing evidence and next check. Label untested prompt changes as unvalidated.

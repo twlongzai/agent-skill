@@ -1,6 +1,6 @@
 # Editorial Patterns
 
-Read only the section relevant to the writing problem. These patterns preserve useful examples and genre-specific guidance; they are not a fixed sequence or an instruction to change text that already works.
+Choose the section that matches the draft. Use [source evidence](#build-from-the-users-material), [plain language](#draft-simply-first), [specificity](#add-human-specificity), [rhythm](#edit-for-rhythm), [common problems](#common-problems), [voice](#preserve-the-voice) or [genre](#structure-without-sounding-mechanical).
 
 ## Build From the User's Material
 
@@ -56,7 +56,7 @@ Read the draft aloud mentally. Fix places where:
 - the paragraph sounds like a presentation script,
 - the ending lands with a slogan instead of a thought.
 
-## Cut the AI Smell
+## Common Problems
 
 Use these diagnostics when the draft has the corresponding problem; they are not a required extra pass:
 

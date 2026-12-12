@@ -1,5 +1,7 @@
 # SwiftUI Sheet and Navigation Patterns Reference
 
+[Sheets](#sheet-patterns) · [Save and dismiss](#presentation-ownership-and-business-actions) · [Navigation](#navigation-patterns) · [Presentation modifiers](#presentation-modifiers)
+
 ## Sheet Patterns
 
 ### Item-Driven Sheets (Preferred)

@@ -1,5 +1,7 @@
 # SwiftUI Layout Best Practices Reference
 
+[Relative sizing](#relative-layout-over-constants) · [Containers](#own-your-container) · [Layout performance](#layout-performance) · [Testability](#view-logic-and-testability) · [Actions](#action-handlers)
+
 ## Relative Layout Over Constants
 
 **Use dynamic layout calculations instead of hard-coded values.**

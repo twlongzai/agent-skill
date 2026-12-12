@@ -2,6 +2,8 @@
 
 Read when building a standalone HTML/React artifact. Existing application conventions take precedence; these examples do not require changing an app to classic scripts or CDN dependencies.
 
+Jump to [HTML](#html-file-structure), [React and Babel](#react--babel-inline-jsx), [script loading](#scope-and-script-loading), [CSS](#css-best-practices), [file management](#file-management) or [CDN examples](#common-cdn-resources).
+
 ## Technical Specifications
 
 ### HTML File Structure

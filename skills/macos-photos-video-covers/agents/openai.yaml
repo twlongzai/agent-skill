@@ -1,4 +1,4 @@
 interface:
   display_name: "Photos 影片封面"
-  short_description: "Find and improve macOS Photos video covers"
-  default_prompt: "使用 $macos-photos-video-covers 盤點「待重做封面」相簿，找出影片後半段的最佳封面。"
+  short_description: "檢查 macOS「照片」的影片封面，推薦、套用或回復展示影格"
+  default_prompt: "使用 $macos-photos-video-covers 唯讀預覽「待重做封面」相簿，列出建議的後半段影格時間和待複核項目。"

@@ -1,5 +1,7 @@
 # SwiftUI View Structure Reference
 
+[Identity](#prefer-modifiers-over-conditional-views) · [Extraction](#when-to-extract-subviews) · [Containers](#container-view-pattern) · [Overlays and backgrounds](#zstack-vs-overlaybackground)
+
 ## View Structure Principles
 
 SwiftUI's diffing algorithm compares view hierarchies to determine what needs updating. Proper view composition directly impacts performance.

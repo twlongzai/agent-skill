@@ -1,5 +1,7 @@
 # SwiftUI Image Optimization Reference
 
+[Loading and failure](#asyncimage-best-practices) · [Downsampling lifecycle](#suggested-optimization-with-explicit-lifecycle) · [SF Symbols](#sf-symbols) · [Snapshots](#image-rendering)
+
 ## AsyncImage Best Practices
 
 ### Basic AsyncImage with Phase Handling

@@ -1,5 +1,7 @@
 # Modern SwiftUI APIs Reference
 
+[Compatibility](#overview) · [Styling](#styling-and-appearance) · [Navigation](#navigation) · [Tabs](#tabs) · [Controls](#interactions) · [Sizing](#layout-and-sizing) · [Type erasure](#type-erasure)
+
 ## Overview
 
 This reference distinguishes API migrations from design preferences. Use APIs supported by the project’s target platforms and minimum deployment versions; preserve compatible code when migration is outside the request. A preferred alternative does not imply that the existing API is deprecated.

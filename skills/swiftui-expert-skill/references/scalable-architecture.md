@@ -1,5 +1,7 @@
 # SwiftUI Scalable Architecture Reference
 
+[Refactor triggers](#refactor-triggers) · [View models](#viewmodel-guidance) · [Views](#view-guidance) · [Data](#data-boundaries) · [Navigation](#navigation-boundaries) · [Feature organization](#feature-organization)
+
 Use this reference when a SwiftUI task is about long-term maintainability, refactoring large views, separating business logic, adding navigation/data boundaries, or preventing a prototype from turning into a fragile production codebase.
 
 ## Core Boundary

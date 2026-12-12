@@ -2,24 +2,15 @@
 
 Read this when creating a site or changing its shared structure. These are defaults for a new text-first site, not required migrations for an existing site. Preserve the requested scope and stronger repository conventions. For a local edit, use the entrypoint and inspect only affected files.
 
+Jump to [working order](#working-order), [folder structure](#recommended-folder-shape) or [template setup](#reusable-template).
+
 ## Working Order
 
 1. Read the source material, target folder, existing pages, and any local design system before editing.
 2. Define the site map. Start with `index.html`, then put the remaining pages in the requested reading order.
    - For multilingual sites, make root `index.html` the locale detector/chooser and put content pages under locale folders such as `en/` and `zh-TW/`.
    - Keep the same page ids and reading order across locales unless the user explicitly asks for locale-specific structure.
-3. Before substantial edits, state the design direction briefly:
-
-```markdown
-Design Decisions:
-- Palette:
-- Typography:
-- Layout:
-- Navigation:
-- Shared components:
-- Verification:
-```
-
+3. Before substantial edits, briefly describe the palette, typography, layout, navigation, shared components and planned verification.
 4. Build the shared site assets before the page content:
    - `site.css` for layout, typography, responsive rules, dark mode, component states, code blocks, fixed top-bar behavior, and syntax-token color themes.
    - `site-init.js` for pre-render layout state, such as sidebar visibility, and `window.Prism.manual = true` when PrismJS is used.

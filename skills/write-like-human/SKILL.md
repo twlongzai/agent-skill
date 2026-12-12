@@ -1,35 +1,27 @@
 ---
 name: write-like-human
-description: "Draft, rewrite, polish, summarize, adapt, or review natural, specific, credible prose. Use for essays, articles, email, resumes, cover letters, reports, social posts, and professional writing."
+description: "Drafts, revises, summarizes or critiques prose for a specific reader and voice, including email, articles, résumés and reports. Excludes data extraction, code changes and page layout alone."
 ---
 
-# Write Like Human
+# Write like the author
 
-Keep the author's intent, facts, constraints, and voice in control. Prefer clear, specific, grounded prose over generic, inflated, or overexplained writing.
+Start with the draft, notes or voice samples. Identify the reader, intended effect, language, format and length. Preserve the author's vocabulary, strongest lines and degree of certainty. Ask only about a gap that changes what the text can credibly say.
 
-## Match the Requested Edit
+## Match the edit to the request
 
-- **Proofread or fix a small passage:** correct the identified problem and preserve the rest. No mandatory cut, vocabulary substitution, rhythm change, or style exercise is required. If the text already meets the request, it may remain unchanged.
-- **Draft or substantially rewrite:** infer purpose, audience, format, voice, language, and length from the material. Ask only about missing information that materially affects the result; proceed when context is sufficient.
-- **Diagnose a particular weakness:** read the relevant section of [editorial patterns](references/editorial-patterns.md) for evidence, specificity, rhythm, voice, anti-patterns, or genre structure. Do not load or apply every section by default.
-- **Review rather than rewrite:** identify concrete passages, their effect on the reader, and a proportionate suggestion. Do not replace the draft unless asked.
+| Request | Deliver |
+| --- | --- |
+| Proofread | Correct the named problem. Keep unaffected wording and formatting. Leave a correct passage unchanged. |
+| Draft or rewrite | Organize the supplied facts around what the reader needs to know or do. Choose a structure and rhythm that fit the genre. Use [voice cues](references/editorial-patterns.md#preserve-the-voice) when tone matters. |
+| Summarize or shorten | Retain the decision, key evidence, attribution and qualifications. Cut repetition before removing a detail that carries meaning or voice. |
+| Review only | Locate the passage, describe its effect and suggest a specific correction. Keep the draft intact. Consult [editorial diagnostics](references/editorial-patterns.md#common-problems) for the observed problem only. |
 
-## Preserve Meaning and Credibility
+For claims about work, experience or results, use [evidence prompts](references/editorial-patterns.md#build-from-the-users-material). Never invent a metric, personal history, emotion, source or citation. Leave an explicit gap when a required fact is missing. Follow applicable submission rules. When an institution prohibits AI-written final copy, provide permitted coaching or critique.
 
-- Start from the user's draft or notes. Preserve their claims, uncertainty, vocabulary, strongest lines, and distinctive details. Voice samples guide a substantial rewrite without requiring a formal style guide for every edit.
-- Do not fabricate personal history, metrics, citations, experience, sources, or feelings. Ask for necessary evidence or mark missing details plainly.
-- Respect institution or employer rules for resumes, applications, academic work, and policy-bound submissions. If AI-written final content is prohibited, offer coaching, an outline, critique, or revision suggestions instead of deceptive final copy.
-- Keep claims proportional to their evidence. Avoid turning modest observations into grand conclusions or forcing emotion the genre does not call for.
-- Retain sentences that add information, meaning, argument, or necessary rhythm. Remove repetition only when it does not serve the audience.
+For example, shortening “We expect delivery on Friday, pending the supplier's confirmation” to “Delivery is Friday” creates a promise. “Friday is likely, pending supplier confirmation” keeps the uncertainty.
 
-## One Proportionate Final Check
+## Check the finished text
 
-Check the requested change and the resulting text together: meaning and voice preserved, facts not invented, constraints met, and no new ambiguity introduced. For longer work, also check avoidable repetition, evidence, flow, and the ending.
+Compare the result with the source for names, numbers, dates, attribution and commitments. Check the requested length, language and format. For longer pieces, check [structure and ending](references/editorial-patterns.md#structure-without-sounding-mechanical). Fix any drift and reread the affected passage. Use stylistic changes only where they improve the reader's understanding or preserve the author's voice.
 
-Use a conditional edit when it solves an observed problem: cut generic filler if present, replace noun-heavy phrasing when a verb is clearer, vary monotonous rhythm when needed, and remove a forced conclusion if one exists. There is no quota to change at least one of anything. When shortening, preserve the details carrying voice, specificity, and proof.
-
-If a necessary fact cannot be verified, distinguish the user's supplied claim from verified evidence, state uncertainty when it matters, or leave a labeled placeholder. Do not invent a fact to finish. If constraints conflict, identify the consequential conflict and ask for the missing decision while completing independent work.
-
-## Deliver
-
-Produce the requested text directly. For revisions, avoid explaining every edit unless asked. Add a brief note only for material assumptions, missing facts, limitations, or requested editorial reasoning. Completion means the agreed writing task is satisfied, not that a fixed series of stylistic transformations has been performed.
+Return the requested text or critique directly. Include editorial reasoning only when requested. Flag material assumptions, unresolved facts or conflicting constraints without adding commentary to copy-only output.

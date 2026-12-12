@@ -1,5 +1,7 @@
 # SwiftUI Engineering and Review Guide
 
+[Core guidelines](#core-guidelines) · [Property wrappers](#property-wrapper-selection-modern) · [API choices](#modern-api-choices) · [Liquid Glass](#liquid-glass-patterns) · [Review checklist](#review-checklist)
+
 Read only the sections relevant to the task. Use the full checklist for a requested broad review; a local change does not require unrelated architecture, API, or styling work. Resolve API choices against the project’s target platforms, minimum deployment versions, and toolchain.
 
 ## Core Guidelines
@@ -125,7 +127,9 @@ This table includes design preferences as well as API migrations. It is not a li
 ### Liquid Glass Patterns
 ```swift
 // For a requested interactive control on a supported non-visionOS platform
-if #available(iOS 26, macOS 26, tvOS 26, watchOS 26, *) {
+if #unavailable(watchOS 10) {
+    content.padding()
+} else if #available(iOS 26, macOS 26, tvOS 26, watchOS 26, *) {
     content
         .padding()
         .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 16))

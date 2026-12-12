@@ -1,4 +1,4 @@
 interface:
   display_name: "SwiftUI Expert"
-  short_description: "Modern, maintainable SwiftUI engineering guidance"
-  default_prompt: "Use $swiftui-expert-skill to handle this SwiftUI task within its scope and supported platform/deployment versions."
+  short_description: "SwiftUI state, layout, navigation and rendering performance"
+  default_prompt: "Use $swiftui-expert-skill to review this view for state loss and suggest a fix compatible with its deployment target."

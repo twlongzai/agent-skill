@@ -1,5 +1,7 @@
 # SwiftUI ScrollView Patterns Reference
 
+[Indicators](#scrollview-modifiers) · [Programmatic scrolling](#scrollviewreader-for-programmatic-scrolling) · [Position](#scroll-position-tracking) · [Transitions](#scroll-transitions-and-effects) · [Paging and snapping](#scroll-target-behavior)
+
 ## ScrollView Modifiers
 
 ### Hiding Scroll Indicators
@@ -154,7 +156,7 @@ struct ContentView: View {
 }
 
 struct ScrollOffsetPreferenceKey: PreferenceKey {
-    static var defaultValue: CGFloat = 0
+    static let defaultValue: CGFloat = 0
     static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
         value = nextValue()
     }

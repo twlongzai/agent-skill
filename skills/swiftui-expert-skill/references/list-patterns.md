@@ -1,5 +1,7 @@
 # SwiftUI List Patterns Reference
 
+[Identity and filtering](#foreach-identity-and-stability) · [Enumeration](#enumerated-sequences) · [Styling](#list-with-custom-styling) · [Refresh](#list-with-pull-to-refresh)
+
 ## ForEach Identity and Stability
 
 **Always provide stable identity for `ForEach`.** Never use `.indices` for dynamic content.
@@ -75,7 +77,7 @@ var body: some View {
 ```swift
 // Bad - hides identity, increases cost
 ForEach(items) { item in
-    AnyView(item.isSpecial ? SpecialRow(item: item) : RegularRow(item: item))
+    item.isSpecial ? AnyView(SpecialRow(item: item)) : AnyView(RegularRow(item: item))
 }
 
 // Good - Create a unified row view

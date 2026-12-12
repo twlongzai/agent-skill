@@ -45,6 +45,8 @@ After a successful run:
 
 ## Maintaining the Checker
 
+Run the checks for the changed component. Audit changes need both the CLI tests and the browser fixtures. Keep coverage notes aligned with the observed results. For record validation, run the content tests. For slide or timeline changes, run the example checks and verify affected rendering and React integration in a browser.
+
 ```bash
 node <skill>/scripts/check-audit.mjs
 node <skill>/scripts/check-audit.mjs --browser --chrome "/path/to/Chrome"

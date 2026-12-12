@@ -1,5 +1,7 @@
 # SwiftUI State Management Reference
 
+[Wrapper selection](#property-wrapper-selection-guide) · [Owned state](#state) · [Bindings](#binding) · [Parent updates and drafts](#dont-pass-values-as-state) · [Environment](#environment-and-preferences) · [Nested objects](#avoid-nested-observableobject)
+
 ## Property Wrapper Selection Guide
 
 | Wrapper | Use When | Notes |
@@ -411,11 +413,11 @@ struct MyView: View {
 ```swift
 // Avoid - breaks animations and change tracking
 class Parent: ObservableObject {
-    @Published var child: Child  // Nested ObservableObject
+    @Published var child = Child()  // Nested ObservableObject
 }
 
 class Child: ObservableObject {
-    @Published var value: Int
+    @Published var value = 0
 }
 
 // Workaround - pass child directly to views

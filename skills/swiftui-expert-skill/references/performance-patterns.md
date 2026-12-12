@@ -1,5 +1,7 @@
 # SwiftUI Performance Patterns Reference
 
+[State updates](#1-avoid-redundant-state-updates) · [Hot paths](#2-optimize-hot-paths) · [Lazy loading](#6-lazy-loading) · [Cancellation](#7-task-cancellation) · [Debugging](#8-debug-view-updates) · [Anti-patterns](#anti-patterns)
+
 ## Performance Optimization
 
 ### 1. Avoid Redundant State Updates
@@ -48,9 +50,9 @@ Hot paths are frequently executed code (scroll handlers, animations, gestures):
 @Observable
 @MainActor
 final class AppConfig {
-    var theme: Theme
-    var fontSize: CGFloat
-    var notifications: Bool
+    var theme: Theme = .light
+    var fontSize: CGFloat = 17
+    var notifications = true
 }
 
 struct SettingsView: View {
@@ -81,23 +83,27 @@ struct SettingsView: View {
 
 ### 4. Use Equatable Views
 
-For views with expensive bodies, conform to `Equatable`:
+For views with expensive bodies, consider `Equatable` when equality captures every input that affects rendering. `TrendChart` represents an app-defined chart view.
 
 ```swift
 struct ExpensiveView: View, Equatable {
-    let data: SomeData
+    let title: String
+    let values: [Double]
 
-    static func == (lhs: Self, rhs: Self) -> Bool {
-        lhs.data.id == rhs.data.id  // Custom equality check
+    nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.title == rhs.title && lhs.values == rhs.values
     }
 
     var body: some View {
-        // Expensive computation
+        VStack {
+            Text(title)
+            TrendChart(values: values)
+        }
     }
 }
 
 // Usage
-ExpensiveView(data: data)
+ExpensiveView(title: "Sales", values: [12, 18, 13])
     .equatable()  // Use custom equality
 ```
 

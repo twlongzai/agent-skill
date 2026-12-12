@@ -1,5 +1,7 @@
 # SwiftUI Liquid Glass Reference (Apple OS 26+)
 
+[Availability](#availability) · [Effects](#core-apis) · [Grouping](#glasseffectcontainer) · [Buttons](#glass-button-styles) · [Transitions](#morphing-transitions) · [Examples](#complete-examples) · [Fallbacks](#fallback-strategies)
+
 ## Overview
 
 Liquid Glass is Apple's new design language introduced in iOS 26. It provides translucent, dynamic surfaces that respond to content and user interaction. This reference covers the native SwiftUI APIs for implementing Liquid Glass effects.
@@ -253,7 +255,9 @@ struct GlassCard: View {
     let subtitle: String
 
     var body: some View {
-        if #available(iOS 26, macOS 26, tvOS 26, watchOS 26, *) {
+        if #unavailable(watchOS 10) {
+            cardContent
+        } else if #available(iOS 26, macOS 26, tvOS 26, watchOS 26, *) {
             cardContent
                 .glassEffect(.regular, in: .rect(cornerRadius: 20))
         } else {
@@ -279,6 +283,7 @@ struct GlassCard: View {
 ### Segmented Control
 
 This example assumes fixed options in a stable order; dynamic/reorderable options should carry stable model IDs instead of index identity.
+On watchOS, the fallback picker uses the platform’s default style.
 
 ```swift
 @available(visionOS, unavailable)
@@ -314,7 +319,9 @@ struct GlassSegmentedControl: View {
                     Text(options[index]).tag(index)
                 }
             }
+            #if !os(watchOS)
             .pickerStyle(.segmented)
+            #endif
         }
     }
 }
@@ -322,10 +329,14 @@ struct GlassSegmentedControl: View {
 
 ## Fallback Strategies
 
+The card and inline examples render plain content before watchOS 10. The reusable helper defaults to `.ultraThinMaterial`, which requires watchOS 10 or later.
+
 ### Using Materials
 
 ```swift
-if #available(iOS 26, macOS 26, tvOS 26, watchOS 26, *) {
+if #unavailable(watchOS 10) {
+    content
+} else if #available(iOS 26, macOS 26, tvOS 26, watchOS 26, *) {
     content.glassEffect()
 } else {
     content.background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16))
@@ -344,6 +355,7 @@ if #available(iOS 26, macOS 26, tvOS 26, watchOS 26, *) {
 
 ```swift
 extension View {
+    @available(watchOS 10, *)
     @ViewBuilder
     func glassEffectWithFallback<S: Shape>(
         in shape: S = Capsule(),

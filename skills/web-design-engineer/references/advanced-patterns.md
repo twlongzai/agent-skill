@@ -11,6 +11,9 @@ Read only the example needed for the requested artifact. JSX examples assume Rea
 5. [Design Canvas (Multi-option Comparison)](#design-canvas)
 6. [Dark Mode Toggle](#dark-mode-toggle)
 7. [Data Visualization Templates](#data-visualization-templates)
+8. [Color System Best Practices](#color-system-best-practices)
+9. [Font Recommendations](#font-recommendations-non-default-choices)
+10. [Color and Font Pairing](#color-and-font-pairing-reference)
 
 ---
 
@@ -622,7 +625,7 @@ Use oklch to define a harmonious color system:
 
 ---
 
-## Color × Font Pairing Reference
+## Color and Font Pairing Reference
 
 > **These are experience-based pairing suggestions, not hard rules.** When no design context is supplied, use one as a starting point if it fits the brief, then verify readability and language coverage.
 > Once the user provides a brand / design system / reference site, drop this table immediately and follow their materials.

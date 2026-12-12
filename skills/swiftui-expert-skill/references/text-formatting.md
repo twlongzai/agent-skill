@@ -1,5 +1,7 @@
 # SwiftUI Text Formatting Reference
 
+[Numbers](#number-formatting) · [Currency](#currency-formatting) · [Percentages](#percentage-formatting) · [Dates](#date-and-time-formatting) · [Search](#string-searching-and-comparison) · [Attributed strings](#attributed-strings) · [Measurement](#text-measurement)
+
 ## Modern Text Formatting
 
 **Never use C-style `String(format:)` with Text. Always use format parameters.**
