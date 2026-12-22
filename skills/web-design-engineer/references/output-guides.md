@@ -3,7 +3,7 @@
 ### Interactive Prototypes
 
 - **No title screen / cover page** - prototypes should center in the viewport or fill it (with sensible margins), letting the user see the product immediately
-- Use device frames (iPhone / Android / browser window) to enhance realism (see [advanced-patterns.md](advanced-patterns.md#device-simulation-frames))
+- Use [device frames](advanced-patterns.md#device-simulation-frames) for presentation when useful. On a phone, render the responsive app directly. Test the controls with the [target browsers](mobile-testing.md) outside any decorative frame.
 - Implement key interaction paths so the user can click through them
 - For exploratory design requests, provide 2-3 variants or toggles; for targeted implementation, add variants only when they serve the task
 - Cover states the interaction can actually enter: default / hover / active / focus / disabled / loading / empty / error. Do not add artificial states to static content.

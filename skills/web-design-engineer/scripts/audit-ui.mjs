@@ -10,11 +10,18 @@ import { findChrome, launchChrome } from './audit-chrome.mjs';
 import { probeViewport } from './audit-probes.mjs';
 
 const defaults = '1440x900,768x1024,390x844,320x640';
+const maxScreenshotPixels = 24_000_000;
 const help = `Usage: node scripts/audit-ui.mjs <file-or-local-url> [options]
 
   --root <directory>    Static site root for file input (default: the file's directory).
   --sizes <WxH,...>      CSS viewport sizes (default: ${defaults}).
                         Up to 12 distinct sizes, with each dimension from 1 to 4096.
+  --mobile              Emulate mobile metrics and touch in desktop Chromium.
+  --dpr <ratio>         Device pixel ratio for --mobile only (1 to 4, default 2).
+                        Each scaled screenshot is limited to 24 million pixels.
+  --require-visible <selector>
+                        Wait up to 5 seconds after initial settling for a CSS match.
+  --fail-on-api-error   Fail on observed Fetch or XHR errors instead of warning.
   --out <directory>     Write viewport PNGs and audit.json to this directory.
   --json                Print only the JSON report to stdout.
   --chrome <path>       Path to the installed Chrome, Chromium, or Edge executable.
@@ -49,6 +56,8 @@ function parse(args) {
   const { values, positionals } = parseArgs({ args, allowPositionals: true, options: {
     root: { type: 'string' }, sizes: { type: 'string' }, out: { type: 'string' }, json: { type: 'boolean' },
     chrome: { type: 'string' }, 'allow-remote': { type: 'boolean' }, preset: { type: 'string' }, help: { type: 'boolean' },
+    mobile: { type: 'boolean' }, dpr: { type: 'string' }, 'require-visible': { type: 'string' },
+    'fail-on-api-error': { type: 'boolean' },
   } });
   if (values.help) return values;
   if (positionals.length !== 1 || !positionals[0]) throw Error('Supply exactly one file path or HTTP(S) URL. See --help.');
@@ -56,6 +65,14 @@ function parse(args) {
     if (values[key] !== undefined && !values[key].trim()) throw Error(`--${key} requires a nonempty path.`);
   }
   if (values.preset !== undefined && values.preset !== 'marketing') throw Error('--preset accepts only marketing.');
+  const mobile = values.mobile ?? false;
+  const dpr = values.dpr === undefined ? (mobile ? 2 : 1) : Number(values.dpr);
+  if (values.dpr !== undefined) {
+    if (!mobile) throw Error('--dpr requires --mobile.');
+    if (!/^\d+(?:\.\d+)?$/.test(values.dpr) || dpr < 1 || dpr > 4) throw Error('--dpr accepts a decimal ratio from 1 to 4.');
+  }
+  const requireVisible = values['require-visible']?.trim();
+  if (requireVisible === '') throw Error('--require-visible requires a nonempty CSS selector.');
   const sizes = [];
   const seenSizes = new Set();
   for (const field of (values.sizes ?? defaults).split(',')) {
@@ -66,6 +83,9 @@ function parse(args) {
     const height = Number(h);
     if (Math.min(width, height) < 1 || Math.max(width, height) > 4096) throw Error('Viewport dimensions must be from 1 to 4096.');
     const id = `${width}x${height}`;
+    if (values.out && Math.ceil(width * dpr) * Math.ceil(height * dpr) > maxScreenshotPixels) {
+      throw Error(`Screenshot at ${id} and DPR ${dpr} exceeds 24 million pixels. Reduce --sizes or --dpr.`);
+    }
     if (seenSizes.has(id)) throw Error(`Duplicate viewport ${id}.`);
     seenSizes.add(id);
     sizes.push({ id, width, height });
@@ -81,7 +101,8 @@ function parse(args) {
     if (values.root) throw Error('--root applies only to file input.');
     if (!allowRemote && !isLoopback(url)) throw Error('Remote targets require --allow-remote and authorized network access.');
   }
-  return { ...values, input, url, sizes, allowRemote };
+  const checks = { mobile, dpr, requireVisible: requireVisible ?? null, failOnApiError: values['fail-on-api-error'] ?? false };
+  return { ...values, input, url, sizes, allowRemote, checks };
 }
 
 function inside(root, path) {
@@ -186,11 +207,15 @@ async function saveEvidence(directory, name, data) {
 function printReport(report, json) {
   if (json) return console.log(JSON.stringify(report, null, 2));
   console.log(`Audit ${report.status.toUpperCase()}${report.target ? ` for ${report.target}` : ''} (${report.elapsedMs}ms)`);
+  if (report.options) console.log(`Requested checks ${JSON.stringify(report.options)}`);
   for (const entry of report.coverage) {
-    const { performance, resources, focus } = entry.observations ?? {};
+    const { performance, resources, focus, mobile, requiredVisible, apiRequests } = entry.observations ?? {};
     console.log(`${entry.viewport} ${entry.completed ? 'completed' : 'incomplete'} in ${entry.elapsedMs}ms` +
       (performance ? ` | ${resources.image.count} image and ${resources.font.count} font request(s) | layout-shift sample ${performance.layoutShift?.maxWindowScore ?? 'unavailable'} | ${focus.steps.length} Tab focus step(s)` : '') +
       (entry.screenshot ? ` | ${entry.screenshot}` : ''));
+    if (mobile) console.log(`  Chromium mobile emulation | DPR ${mobile.dpr} | ${mobile.maxTouchPoints} touch point(s) | layout width ${entry.observations.layout.viewportWidth}px`);
+    if (requiredVisible) console.log(`  Required element ${JSON.stringify(requiredVisible)}`);
+    if (apiRequests !== undefined) console.log(`  Observed ${apiRequests} Fetch/XHR request(s)`);
   }
   for (const { severity, viewport, checkId, selector, message } of report.findings) {
     console.log(`${severity} ${[viewport, checkId, selector].filter(Boolean).join(' ')} | ${message}`);
@@ -220,6 +245,8 @@ async function main(args) {
       console.log(help);
       return 0;
     }
+    const { mobile, requireVisible, failOnApiError } = options.checks;
+    if (mobile || requireVisible || failOnApiError) report.options = options.checks;
     report.target = options.url && options.url.protocol !== 'file:' ? `${options.url.origin}${options.url.pathname}` : options.input;
     if (Number(process.versions.node.split('.')[0]) < 22 || typeof WebSocket !== 'function') throw Error('Use Node.js 22+ with built-in WebSocket support.');
     if (options.out) {
@@ -241,6 +268,7 @@ async function main(args) {
       try {
         const result = await probeViewport(browser.devTools, target, size, {
           signal: controller.signal, preset: options.preset, screenshot: Boolean(output), allowRemote: options.allowRemote, isLoopback,
+          ...options.checks,
         });
         detail.finalUrl = result.finalUrl;
         detail.observations = result.observations;

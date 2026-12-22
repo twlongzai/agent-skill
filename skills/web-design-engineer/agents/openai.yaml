@@ -1,4 +1,4 @@
 interface:
   display_name: "Web Design Engineer"
-  short_description: "Interactive web UI, dashboards and visual design reviews"
-  default_prompt: "Use $web-design-engineer to fix the keyboard flow on this screen and verify focus on desktop and mobile."
+  short_description: "Interactive web UI, dashboards and mobile web apps"
+  default_prompt: "Use $web-design-engineer to fix the search form and verify keyboard, touch and error recovery on desktop, iPhone Safari and Android Chrome."

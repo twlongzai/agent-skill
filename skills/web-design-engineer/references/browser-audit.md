@@ -16,6 +16,22 @@ For file input, set `--root` to the built/static site's root so absolute asset U
 
 By default both the target and fetched resources must be local/loopback. Remote targets, redirects and external assets require `--allow-remote` and existing authorisation for the network access. A blocked request observed in the attached page session is reported as incomplete coverage. The rejecting proxy also applies to off-session traffic, but worker, pop-up and cross-frame runtime/network activity is not fully attributed by the probe and remains unverified. Do not remove dependency integrity or fetch unrelated assets to make a check green. Never use a personal browser profile; the tool creates and cleans up its own temporary profile and owned browser process. Browser launch may require the host's normal sandbox permission.
 
+## Mobile Emulation and Asynchronous Pages
+
+Use a read-only route with known test data. Loading a page can run its own scripts. Choose a selector that appears only after the expected state is rendered. For example, a search fixture might expose `data-state="results"` on its results list.
+
+```bash
+node <skill>/scripts/audit-ui.mjs http://127.0.0.1:5173/search --mobile --sizes 390x844,360x800 --dpr 2 --require-visible '[data-state="results"]' --fail-on-api-error --out ./output/mobile-audit --json
+```
+
+- **Device settings.** The default is desktop Chromium at device pixel ratio (DPR) 1, even for narrow windows. `--mobile` enables Chromium mobile layout and touch emulation with DPR 2. It keeps the same size list unless you pass `--sizes`. Use `--dpr` only with `--mobile` and choose a decimal value from 1 to 4. A 390×844 CSS viewport at DPR 2 produces a 780×1688 PNG named `390x844.png`. Allow for pixel rounding at fractional DPR. With `--out`, each scaled width and height is rounded up for a 24 million pixel limit per image. Use separate output directories for different profiles.
+- **Visible state.** `--require-visible` works independently of `--mobile`. After the usual 400 ms settling delay following page load, the checker polls the main document for up to five additional seconds before sampling. At least one matching element must have positive width and height and pass Chromium's `checkVisibility()` with CSS visibility and opacity checks enabled. A missing or hidden match yields `FAIL`. Invalid selector syntax yields `ERROR`. Other findings are still collected. A match can be offscreen or obscured. This check does not scroll, tap, validate the content or prove task completion.
+- **API failures.** `--fail-on-api-error` raises observed Fetch and XMLHttpRequest HTTP errors (400 or higher) and uncancelled network failures from `WARN` to `FAIL`. The checker cannot infer expected error responses. Use the default warning policy when testing an intentional error state. It does not wait for network idle, require a request, inspect response payloads or catch all late failures. Service workers are bypassed.
+
+When these options are used, compare the requested `options` in the JSON report with each viewport's `observations`. The optional `mobile` record includes the measured DPR, touch points, pointer and hover media queries, viewport metadata and visual viewport width. Compare this with `layout.viewportWidth`. A missing or empty viewport meta tag triggers a warning in mobile mode. The `requiredVisible` record reports the selector, visibility and wait time. In strict API mode, `apiRequests` counts observed Fetch and XMLHttpRequest entries, including requests still in flight.
+
+Mobile mode retains the desktop browser and user agent. Confirm the primary journey separately in iPhone Safari and Android Chrome, including touch gestures, on-screen keyboard, browser bars, device rotation and background recovery when relevant. Report the actual device and browser versions or mark the untested paths explicitly.
+
 ## Results and Evidence
 
 Default viewports are `1440x900,768x1024,390x844,320x640`; a run accepts up to twelve distinct sizes from 1 to 4096 CSS pixels per dimension. `--out` saves `audit.json` and viewport PNGs; use a task-specific output directory outside distributable app assets. `--json` emits the machine-readable report on stdout. Findings identify `checkId`, `severity`, `viewport`, `selector` when applicable, and `message`; coverage, remaining unverified items and elapsed time travel with the report.
@@ -45,6 +61,8 @@ After a successful run:
 
 ## Maintaining the Checker
 
+For changes to the mobile book search fixture or its Playwright suite, run the [cross-browser fixture checks](mobile-testing.md#maintain-the-bundled-example). They use separate browser dependencies. The Chrome audit below remains independent of Playwright.
+
 Run the checks for the changed component. Audit changes need both the CLI tests and the browser fixtures. Keep coverage notes aligned with the observed results. For record validation, run the content tests. For slide or timeline changes, run the example checks and verify affected rendering and React integration in a browser.
 
 ```bash
@@ -54,4 +72,4 @@ node --test <skill>/scripts/check-content.test.mjs
 node <skill>/scripts/check-examples.mjs
 ```
 
-The first command runs browserless setup/CLI tests and skips browser fixtures. Add `--browser` to exercise passing/failing rendered pages, evidence output, network limits and file confinement; `--chrome` is optional when a supported browser is detected automatically. Unit/record/example checks are not a substitute for running the tool against the affected served page. No new package should be installed merely because a browser is unavailable; report that limitation and use meaningful available static checks.
+The first command runs browserless setup/CLI tests and skips browser fixtures. Add `--browser` to exercise passing and failing rendered pages, mobile emulation, scaled screenshots, delayed and hidden controls, API errors, network limits and file confinement. Use `--chrome` when automatic detection cannot find the intended browser. Run the tool against the affected served page as well. If a browser is unavailable, report that limitation and use meaningful available static checks without installing new packages just for this audit.

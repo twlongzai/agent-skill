@@ -1,7 +1,7 @@
 import { setTimeout as delay } from 'node:timers/promises';
 import { waitFor } from './audit-chrome.mjs';
 
-const limits = { initialSampleMs: 400, tabPresses: 12, navigationMs: 8000, viewportMs: 20000 };
+const limits = { initialSampleMs: 400, visibleMs: 5000, tabPresses: 12, navigationMs: 8000, viewportMs: 20000 };
 
 // These functions run inside the browser's isolated world.
 function selectorFor(element) {
@@ -21,13 +21,35 @@ function selectorFor(element) {
   return document.querySelectorAll(selector).length === 1 ? selector : null;
 }
 
-async function inspectDocument(selector, marketing) {
+function isRendered(element) {
+  const bounds = element.getBoundingClientRect();
+  return bounds.width > 0 && bounds.height > 0 && element.checkVisibility({ visibilityProperty: true, opacityProperty: true });
+}
+
+function hasVisibleMatch(selector, visible) {
+  let matches;
+  try { matches = document.querySelectorAll(selector); }
+  catch (error) {
+    if (error.name === 'SyntaxError') return null;
+    throw error;
+  }
+  return Array.from(matches).some(visible);
+}
+
+function inspectEmulation() {
+  return {
+    dpr: devicePixelRatio,
+    maxTouchPoints: navigator.maxTouchPoints,
+    coarsePointer: matchMedia('(pointer: coarse)').matches,
+    hover: matchMedia('(hover: hover)').matches,
+    viewportMeta: document.querySelector('meta[name="viewport" i]')?.content ?? null,
+    visualViewportWidth: visualViewport?.width ?? null,
+  };
+}
+
+async function inspectDocument(selector, visible, marketing) {
   const findings = [];
   const add = (checkId, severity, element, message) => findings.push({ checkId, severity, selector: selector(element), message });
-  const visible = element => {
-    const bounds = element.getBoundingClientRect();
-    return bounds.width > 0 && bounds.height > 0 && element.checkVisibility({ visibilityProperty: true, opacityProperty: true });
-  };
   const viewportWidth = document.documentElement.clientWidth;
   const scrollWidth = document.scrollingElement.scrollWidth;
   if (scrollWidth > viewportWidth + 2) {
@@ -196,16 +218,19 @@ function displayUrl(raw) {
   }
 }
 
-function networkFindings(requests, httpErrors) {
+const isApiRequest = entry => entry.type === 'Fetch' || entry.type === 'XHR';
+
+function networkFindings(requests, httpErrors, failOnApiError) {
   const severities = new Set(['Document', 'Stylesheet', 'Script', 'Image', 'Font', 'Media']);
   const issues = new Map();
   for (const [id, entry] of requests) {
-    if (entry.blocked || /\/favicon\.ico(?:\?|$)/.test(entry.url)) continue;
+    const strictApi = failOnApiError && isApiRequest(entry);
+    if (entry.blocked || (!strictApi && /\/favicon\.ico(?:\?|$)/.test(entry.url))) continue;
     const status = httpErrors.get(id) ?? entry.status;
     const problem = status >= 400 ? `HTTP ${status}` : !entry.failure?.canceled && entry.failure?.errorText;
     if (!problem) continue;
     const asset = displayUrl(entry.url);
-    const severity = severities.has(entry.type) ? 'FAIL' : 'WARN';
+    const severity = strictApi || severities.has(entry.type) ? 'FAIL' : 'WARN';
     issues.set(`${entry.type} ${asset} ${problem}`, {
       checkId: 'resource-error', severity, selector: null, message: `${entry.type || 'Resource'} ${problem} for ${asset}.`,
     });
@@ -226,7 +251,23 @@ function resourceTotals(requests) {
   return result;
 }
 
-export async function probeViewport(devTools, target, size, { signal: auditSignal, preset, screenshot, allowRemote, isLoopback }) {
+async function waitForVisible(evaluate, selector, signal) {
+  const expression = `(${hasVisibleMatch.toString()})(${JSON.stringify(selector)}, ${isRendered.toString()})`;
+  const started = performance.now();
+  let visible;
+  while (true) {
+    visible = await evaluate(expression);
+    const remaining = limits.visibleMs - (performance.now() - started);
+    if (visible !== false || remaining <= 0) break;
+    await delay(Math.min(100, remaining), undefined, { signal });
+  }
+  return { selector, visible, waitedMs: Math.round(performance.now() - started), timeoutMs: limits.visibleMs };
+}
+
+export async function probeViewport(devTools, target, size, {
+  signal: auditSignal, preset, screenshot, allowRemote, isLoopback,
+  mobile = false, dpr = 1, requireVisible, failOnApiError = false,
+}) {
   const signal = AbortSignal.any([auditSignal, AbortSignal.timeout(limits.viewportMs)]);
   const deadline = performance.now() + limits.viewportMs;
   signal.throwIfAborted();
@@ -290,7 +331,8 @@ export async function probeViewport(devTools, target, size, { signal: auditSigna
     await Promise.all([
       send('Page.setLifecycleEventsEnabled', { enabled: true }),
       send('Network.setBypassServiceWorker', { bypass: true }),
-      send('Emulation.setDeviceMetricsOverride', { width: size.width, height: size.height, deviceScaleFactor: 1, mobile: false }),
+      send('Emulation.setDeviceMetricsOverride', { width: size.width, height: size.height, deviceScaleFactor: dpr, mobile }),
+      ...(mobile ? [send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 })] : []),
       send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] }),
       ...(allowRemote ? [] : [send('Fetch.enable', { patterns: [{ urlPattern: 'http*://*' }] })]),
     ]);
@@ -318,9 +360,25 @@ export async function probeViewport(devTools, target, size, { signal: auditSigna
     }
 
     await delay(limits.initialSampleMs, undefined, { signal });
-    const sample = await evaluate(`(${inspectDocument.toString()})(${selectorFor.toString()}, ${preset === 'marketing'})`);
+    const requiredVisible = requireVisible && await waitForVisible(evaluate, requireVisible, signal);
+    const emulation = mobile && await evaluate(`(${inspectEmulation.toString()})()`);
+    const sample = await evaluate(`(${inspectDocument.toString()})(${selectorFor.toString()}, ${isRendered.toString()}, ${preset === 'marketing'})`);
     const findings = [...sample.findings, ...await checkNames(send, contextId)];
     const issues = [];
+    if (requiredVisible?.visible === null) issues.push(`Invalid CSS selector for --require-visible ${JSON.stringify(requireVisible)}.`);
+    if (requiredVisible?.visible === false) findings.push({
+      checkId: 'required-visible', severity: 'FAIL', selector: requireVisible,
+      message: `No visible element matched ${JSON.stringify(requireVisible)} within ${limits.visibleMs} ms.`,
+    });
+    if (mobile) {
+      if (Math.abs(emulation.dpr - dpr) > 0.001 || !emulation.maxTouchPoints) {
+        issues.push('Chromium did not confirm the requested mobile DPR and touch emulation.');
+      }
+      if (!emulation.viewportMeta?.trim()) findings.push({
+        checkId: 'mobile-viewport', severity: 'WARN', selector: null,
+        message: 'No nonempty viewport meta tag. Check mobile layout width and initial scaling.',
+      });
+    }
     let image;
     if (screenshot) {
       const { data } = await send('Page.captureScreenshot', { format: 'png', fromSurface: true });
@@ -357,10 +415,13 @@ export async function probeViewport(devTools, target, size, { signal: auditSigna
     if (blocked.size) issues.push(blockedMessage());
     for (const message of exceptions) findings.push({ checkId: 'runtime-exception', severity: 'FAIL', selector: null, message });
     for (const message of consoleErrors) findings.push({ checkId: 'console-error', severity: 'WARN', selector: null, message });
-    findings.push(...networkFindings(requests, httpErrors));
+    findings.push(...networkFindings(requests, httpErrors, failOnApiError));
     return {
       findings, issues, image, finalUrl: displayUrl(response.url),
       observations: {
+        ...(mobile && { mobile: emulation }),
+        ...(requiredVisible && { requiredVisible }),
+        ...(failOnApiError && { apiRequests: [...requests.values()].filter(isApiRequest).length }),
         layout: sample.layout, performance: sample.performance, resources: resourceTotals(requests),
         focus: { steps, reachedPageBoundary, maxTabs: limits.tabPresses },
         reducedMotion: { matches: after.matches, before, after },

@@ -49,7 +49,8 @@ async function temporary(t) {
 test('help succeeds even without a browser or target', async () => {
   const result = await run(['--help']);
   assert.equal(result.code, 0, result.stderr);
-  for (const flag of ['--root', '--sizes', '--out', '--json', '--chrome', '--allow-remote', '--preset']) {
+  for (const flag of ['--root', '--sizes', '--out', '--json', '--chrome', '--allow-remote', '--preset',
+    '--mobile', '--dpr', '--require-visible', '--fail-on-api-error']) {
     assert.ok(result.stdout.includes(flag), `help should describe ${flag}`);
   }
 });
@@ -61,6 +62,19 @@ test('malformed arguments never produce a passing report', async () => {
     const data = await report(args, 2);
     assert.equal(data.coverage.length, 0);
     assert.ok(data.findings.some(finding => finding.severity === 'ERROR'));
+  }
+});
+
+test('mobile and asynchronous options reject unsafe or invalid arguments before launch', async () => {
+  for (const [args, message] of [
+    [['--dpr', '2'], /requires --mobile/],
+    ...['0.5', '4.1', 'Infinity', '2px', '0x2'].map(ratio => [['--mobile', '--dpr', ratio], /--dpr/]),
+    [['--mobile', '--dpr', '4', '--sizes', '4096x4096', '--out', 'unused'], /24 million pixels/],
+    [['--require-visible', '  '], /--require-visible/],
+  ]) {
+    const data = await report(['a.html', ...args], 2);
+    assert.equal(data.coverage.length, 0);
+    assert.match(data.findings[0].message, message);
   }
 });
 
@@ -102,8 +116,10 @@ test('Chrome passes a legitimate purple dashboard and writes requested evidence'
   await writeFile(join(folder, 'icon.svg'), '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"><circle fill="purple" r="12" cx="12" cy="12"/></svg>');
   const data = await report([page, '--sizes', '390x844,320x640', '--out', output, ...chrome], 0);
   assert.equal(data.coverage.length, 2);
+  assert.ok(!Object.hasOwn(data, 'options'));
   for (const viewport of data.coverage) {
     assert.ok(viewport.completed);
+    assert.ok(!Object.hasOwn(viewport.observations, 'mobile'));
     assert.ok(viewport.observations.focus.steps.length);
     assert.equal(viewport.observations.reducedMotion.matches, true);
     assert.ok(viewport.observations.resources.image.count >= 1);
@@ -116,6 +132,80 @@ test('Chrome passes a legitimate purple dashboard and writes requested evidence'
   assert.deepEqual(saved, data);
   const marketing = await report([page, '--sizes', '390x844', '--preset', 'marketing', ...chrome], 0);
   assert.ok(marketing.findings.some(finding => finding.severity === 'ADVICE'));
+});
+
+test('mobile Chromium waits for a delayed visible match without clicking and captures scaled pixels', { skip: !browserTests }, async (t) => {
+  const folder = await temporary(t);
+  const page = join(folder, 'mobile.html');
+  const output = join(folder, 'evidence');
+  await writeFile(page, `<!doctype html><html lang="en"><title>Mobile</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <style>button { display:none } @media (pointer:coarse) { body.ready button { display:block } }</style>
+    <h1>Results</h1><div data-state="ready" hidden></div>
+    <button data-state="ready" onclick="throw Error('Do not activate this control')">Continue</button>
+    <script>window.addEventListener('load', () => setTimeout(() => document.body.classList.add('ready'), 950));</script>`);
+  const selector = '[data-state="ready"]';
+  const data = await report([page, '--mobile', '--sizes', '390x844', '--out', output, '--require-visible', selector,
+    '--fail-on-api-error', ...chrome], 0);
+  assert.deepEqual(data.options, { mobile: true, dpr: 2, requireVisible: selector, failOnApiError: true });
+  const { mobile, requiredVisible, apiRequests, layout } = data.coverage[0].observations;
+  assert.equal(mobile.dpr, 2);
+  assert.ok(mobile.maxTouchPoints > 0);
+  assert.equal(mobile.coarsePointer, true);
+  assert.equal(mobile.hover, false);
+  assert.match(mobile.viewportMeta, /width=device-width/);
+  assert.equal(layout.viewportWidth, 390);
+  assert.equal(mobile.visualViewportWidth, 390);
+  assert.equal(requiredVisible.visible, true);
+  assert.equal(requiredVisible.selector, selector);
+  assert.equal(apiRequests, 0);
+  const screenshot = await readFile(join(output, '390x844.png'));
+  assert.deepEqual([screenshot.readUInt32BE(16), screenshot.readUInt32BE(20)], [780, 1688]);
+});
+
+test('mobile hidden action and API failures are reported together while desktop keeps warnings', { skip: !browserTests }, async (t) => {
+  const folder = await temporary(t);
+  const page = join(folder, 'api.html');
+  await writeFile(page, `<!doctype html><html lang="en"><title>API</title><h1>Orders</h1>
+    <style>@media (pointer: coarse) { #next { opacity: 0 } }</style>
+    <button id="next">Next page</button>
+    <script>
+      fetch('fetch-missing.json');
+      const request = new XMLHttpRequest();
+      request.open('GET', 'xhr-missing.json');
+      request.send();
+    </script>`);
+  const args = [page, '--sizes', '360x800', '--require-visible', '#next', ...chrome];
+  const desktop = await report(args, 0);
+  const strictDesktop = await report([...args, '--fail-on-api-error'], 1);
+  assert.equal(strictDesktop.coverage[0].observations.requiredVisible.visible, true);
+  assert.equal(strictDesktop.findings.filter(finding => finding.severity === 'FAIL').length, 2);
+  const mobile = await report([...args, '--mobile', '--dpr', '2.5', '--fail-on-api-error'], 1);
+  for (const [data, severity] of [[desktop, 'WARN'], [strictDesktop, 'FAIL'], [mobile, 'FAIL']]) {
+    for (const type of ['Fetch', 'XHR']) {
+      assert.ok(data.findings.some(finding => finding.checkId === 'resource-error' && finding.severity === severity &&
+        finding.message.startsWith(type + ' HTTP 404')), JSON.stringify(data.findings));
+    }
+  }
+  assert.equal(mobile.coverage[0].observations.mobile.dpr, 2.5);
+  assert.equal(mobile.coverage[0].observations.apiRequests, 2);
+  assert.equal(mobile.coverage[0].observations.requiredVisible.visible, false);
+  assert.ok(mobile.findings.some(finding => finding.checkId === 'required-visible' && finding.severity === 'FAIL' && finding.selector === '#next'));
+  assert.ok(mobile.findings.some(finding => finding.checkId === 'mobile-viewport' && finding.severity === 'WARN'));
+});
+
+test('missing and invalid selectors preserve unrelated failures and distinguish incomplete checks', { skip: !browserTests }, async (t) => {
+  const folder = await temporary(t);
+  const page = join(folder, 'missing.html');
+  await writeFile(page, `<!doctype html><html lang="en"><title>Missing</title><h1>Missing</h1>
+    <script>throw Error('fixture runtime error')</script>`);
+  for (const [selector, code] of [['#absent', 1], ['[', 2]]) {
+    const data = await report([page, '--sizes', '320x640', '--require-visible', selector, ...chrome], code);
+    assert.ok(data.findings.some(finding => finding.checkId === 'runtime-exception' && finding.severity === 'FAIL'));
+    assert.equal(data.coverage[0].completed, code === 1);
+    if (code === 1) assert.ok(data.findings.some(finding => finding.checkId === 'required-visible' && finding.selector === selector));
+    else assert.ok(data.findings.some(finding => finding.severity === 'ERROR' && finding.message.includes('Invalid CSS selector')));
+  }
 });
 
 test('Chrome exits 1 for observed quality failures and keeps design advice separate', { skip: !browserTests }, async (t) => {
@@ -167,6 +257,8 @@ test('Chrome reports failed navigation and blocked remote loads as incomplete', 
   const server = createServer((request, response) => {
     if (request.url === '/redirect') response.writeHead(302, { Location: 'https://example.invalid/' }).end();
     else if (request.url === '/missing') response.writeHead(404).end('Missing');
+    else if (request.url === '/mobile') response.setHeader('Content-Type', 'text/html').end(`<!doctype html><html lang="en">
+      <title>Local</title><h1>Local</h1><script>fetch('https://example.invalid/api').catch(() => {});</script>`);
     else response.setHeader('Content-Type', 'text/html').end(`<!doctype html><html lang="en">
       <title>External asset</title><h1>External asset</h1><script src="https://example.invalid/app.js"></script>`);
   });
@@ -177,4 +269,6 @@ test('Chrome reports failed navigation and blocked remote loads as incomplete', 
     const data = await report([url + path, '--sizes', '320x640', ...chrome], 2);
     assert.ok(data.coverage.some(viewport => !viewport.completed));
   }
+  const data = await report([url + '/mobile', '--sizes', '390x844', '--mobile', '--require-visible', 'h1', '--fail-on-api-error', ...chrome], 2);
+  assert.ok(data.findings.some(finding => finding.severity === 'ERROR' && finding.message.includes('blocked by default')));
 });

@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>書名查詢 · 行動版測試</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #f6f5ef; color: #152d29; font: 1rem/1.6 system-ui, sans-serif; }
+  main {
+    margin: auto; max-width: 32rem; padding: 1.25rem;
+    padding-top: max(1.25rem, env(safe-area-inset-top));
+    padding-bottom: max(1.25rem, env(safe-area-inset-bottom));
+    padding-inline: max(1.25rem, env(safe-area-inset-left)) max(1.25rem, env(safe-area-inset-right));
+  }
+  h1 { font-size: 1.6rem; margin: .4rem 0; }
+  form { margin-block: 1.5rem; }
+  label { font-weight: 600; }
+  button, input { font: inherit; border-radius: .5rem; min-height: 48px; width: 100%; padding: .6rem 1rem; }
+  input { margin-block: .4rem .8rem; border: 1px solid #5b726b; background: white; color: inherit; }
+  button { border: 0; background: #10564d; color: white; font-weight: 600; }
+  button:disabled { background: #576e69; }
+  :focus-visible { outline: 3px solid #b84417; outline-offset: 3px; }
+  #result { border-top: 1px solid #a2b6aa; padding-top: 1rem; overflow-wrap: anywhere; }
+</style>
+<main>
+  <h1>書名查詢</h1>
+  <p>測試用書單，資料只在此頁面有效。試試「海」或「山」。</p>
+  <form>
+    <label for="query">書名關鍵字</label>
+    <input id="query" name="query" type="search" required enterkeyhint="search" autocomplete="off">
+    <button id="search">查詢</button>
+  </form>
+  <p id="result" role="status">請輸入關鍵字。</p>
+  <button id="save" hidden>加入書單</button>
+  <p id="receipt" role="status"></p>
+</main>
+<script type="module">
+  // Standalone demo data stays in memory. The browser tests inject controlled responses.
+  const demo = window.demoApi ?? {
+    async search(term) {
+      await new Promise(resolve => setTimeout(resolve, 250));
+      return Response.json(['海邊日記', '山中小路'].find(title => title.includes(term)) ?? null);
+    },
+    async save() {
+      await new Promise(resolve => setTimeout(resolve, 250));
+      return new Response(null, { status: 204 });
+    }
+  };
+  const form = document.querySelector('form');
+  const field = document.querySelector('#query');
+  const result = document.querySelector('#result');
+  const search = document.querySelector('#search');
+  const save = document.querySelector('#save');
+  const receipt = document.querySelector('#receipt');
+  const saved = new Set();
+  const uncertain = new Set();
+  let composing = false;
+  let revision = 0;
+  let book = null;
+  let saving = false;
+
+  function reset() {
+    revision++;
+    book = null;
+    save.hidden = true;
+    search.textContent = '查詢';
+    result.textContent = '請輸入關鍵字。';
+  }
+  field.addEventListener('compositionstart', () => { composing = true; });
+  field.addEventListener('compositionend', () => { composing = false; });
+  field.addEventListener('input', reset);
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (composing) return;
+    reset();
+    const term = field.value.trim();
+    if (!term) return;
+    const current = revision;
+    result.textContent = '查詢中…';
+    try {
+      const response = await demo.search(term);
+      if (!response.ok) throw Error('Search failed');
+      const title = await response.json();
+      if (current !== revision) return;
+      if (title !== null && (typeof title !== 'string' || !title)) throw Error('Invalid title');
+      book = title;
+      result.textContent = book ?? '查無書籍。';
+      if (saved.has(book)) result.textContent += '（已加入）';
+      if (uncertain.has(book)) result.textContent += '（待核對）';
+      save.hidden = !book || saved.has(book) || uncertain.has(book);
+    } catch {
+      if (current !== revision) return;
+      result.textContent = '查詢失敗，請再試一次。';
+      search.textContent = '重試';
+    }
+  });
+
+  save.addEventListener('click', async () => {
+    if (saving || !book || saved.has(book) || uncertain.has(book)) return;
+    const title = book;
+    saving = save.disabled = true;
+    receipt.textContent = '加入中…';
+    try {
+      const response = await demo.save(title);
+      if (!response.ok) throw Error('Save failed');
+      saved.add(title);
+      receipt.textContent = '已加入《' + title + '》。';
+    } catch {
+      uncertain.add(title);
+      receipt.textContent = '無法確認是否已加入《' + title + '》，請先核對書單。';
+    } finally {
+      saving = save.disabled = false;
+      save.hidden = !book || saved.has(book) || uncertain.has(book);
+    }
+  });
+</script>
+</html>

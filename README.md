@@ -31,7 +31,7 @@ The shared `name` and `description` frontmatter is intentionally portable. Files
 | [`skills/macos-photos-video-covers`](skills/macos-photos-video-covers/SKILL.md) | Finds, improves, and restores video covers in Photos.app, with local frame analysis and concurrency sized to available memory. |
 | [`skills/static-website-builder`](skills/static-website-builder/SKILL.md) | Helps build and improve text-first static sites with plain HTML, CSS, and JavaScript, including multilingual navigation, local Markdown rendering, and a reusable template. |
 | [`skills/swiftui-expert-skill`](skills/swiftui-expert-skill/SKILL.md) | Guides SwiftUI implementation, review, architecture, state management, performance, and modern API usage. |
-| [`skills/web-design-engineer`](skills/web-design-engineer/SKILL.md) | Guides visual and interactive front-end work, including pages, prototypes, dashboards, slide decks, and UI mockups. |
+| [`skills/web-design-engineer`](skills/web-design-engineer/SKILL.md) | Guides visual and interactive front-end work for pages, prototypes, dashboards, slide decks, UI mockups and mobile web apps in iPhone Safari and Android Chrome. |
 | [`skills/write-like-human`](skills/write-like-human/SKILL.md) | Guides drafting, rewriting, polishing, summarizing, tone adaptation, and prose review so writing stays natural, specific, and credible. |
 
 The Apple Foundation Models skill is limited to iOS 26 / macOS 26 or earlier. This is a limit on the skill's guidance; each API still has its own minimum OS requirement. For new features in iOS 27 / macOS 27, refer to [What's new in the Foundation Models framework — WWDC26 session 241](https://developer.apple.com/videos/play/wwdc2026/241/).
@@ -42,6 +42,7 @@ Choose by the requested work:
 - Use `macos-media-library` to preview or consolidate media from selected local, external, or cloud sources, or to build a SwiftUI app for an existing media folder.
 - Use `macos-photos-video-covers` to find or replace video poster frames in Photos.app.
 - Use `static-website-builder` for text-first static reading sites and their navigation, local Markdown, or language structure; use `web-design-engineer` for visual and interactive web design. Existing project tooling and scope take precedence over a starter template.
+- For mobile web apps, use `web-design-engineer` for [touch and safe areas](skills/web-design-engineer/references/mobile-web-apps.md), [forms and input methods](skills/web-design-engineer/references/mobile-forms-and-input.md), [API state and recovery](skills/web-design-engineer/references/dynamic-data-and-state.md), [browser support](skills/web-design-engineer/references/mobile-browser-compatibility.md) and [performance](skills/web-design-engineer/references/mobile-performance.md). Native-only and backend-only tasks stay outside this skill.
 - Use `apple-foundation-models-skill-legacy` for Foundation Models integration targeting iOS 26 / macOS 26 or earlier; add `swiftui-expert-skill` when the work also needs SwiftUI-specific state, layout, navigation, or rendering guidance.
 - Use `write-like-human` for an actual prose drafting or editing task. A small correction may leave already suitable wording unchanged.
 
@@ -78,6 +79,20 @@ node skills/web-design-engineer/scripts/check-audit.mjs
 They exercise source synchronization, navigation/search contracts, failure handling, timeline/slide behavior, content-record validation and audit-tool behaviour. The audit checker also has real-browser fixtures; see [browser audit](skills/web-design-engineer/references/browser-audit.md) for prerequisites, exact coverage and limitations. The web-design skill includes reusable [content and asset records](skills/web-design-engineer/references/content-and-assets.md) and optional art-direction guidance, without changing a consuming app's design system or framework. These checks do not replace relevant browser-flow or Swift project checks. The static-site skill also includes `sync-markdown.cjs` to safely regenerate a specified HTML shell's inline Markdown; see its `--help` and the skill's Markdown reference before use.
 
 The entrypoint and routing approach follows [OpenAI's guidance on rethinking skills and prompts](https://developers.openai.com/blog/rethinking-skills-and-prompts-for-gpt-6-astra), with detailed support retained for all three target models.
+
+### Mobile web verification
+
+From the repository root, use Node.js 22+ and an installed Chrome or Chromium to run the browser fixtures and check the [sample search form](skills/web-design-engineer/assets/mobile-flow.html).
+
+```bash
+node skills/web-design-engineer/scripts/check-audit.mjs --browser
+node skills/web-design-engineer/scripts/audit-ui.mjs skills/web-design-engineer/assets/mobile-flow.html \
+  --mobile --sizes 390x844,360x800 --dpr 2 --require-visible '#search'
+```
+
+The [browser audit](skills/web-design-engineer/references/browser-audit.md#mobile-emulation-and-asynchronous-pages) defaults to desktop Chromium, including at narrow widths. Use `--mobile` for touch emulation and `--require-visible` to wait for a rendered state. For a project route expected to load successfully, `--fail-on-api-error` makes observed Fetch and XHR failures fail the audit. The audit does not tap controls or submit forms.
+
+With Playwright and matching Chromium and WebKit binaries available, run `node skills/web-design-engineer/scripts/check-mobile.mjs` to exercise touch, synthetic text composition, failed reads, out-of-order results and repeated saves in the bundled fixture. The [mobile testing guide](skills/web-design-engineer/references/mobile-testing.md) includes isolated setup and a device checklist. Run the consuming app's own journeys separately. Record simulated results separately from physical iPhone Safari and Android Chrome tests.
 
 ## Attribution
 

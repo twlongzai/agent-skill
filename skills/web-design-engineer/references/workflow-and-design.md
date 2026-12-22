@@ -22,6 +22,8 @@ For substantial work, briefly explain the choices that affect the result and any
 3. Connect the action, its state changes and recovery. Where the destination is unknown, expose it as a required route or handler, verify the interaction with a fixture and identify the release dependency. Keep real data and submissions outside mock flows.
 4. Inspect the rendered states and [review criteria](visual-quality.md#visual-review) at target widths. Exercise the action with keyboard and pointer. Pair any [browser audit](browser-audit.md) with manual inspection of the actual task.
 
+For phone browsers, choose the [target environments](mobile-browser-compatibility.md) from project support and audience data. Exercise [touch and changing viewport heights](mobile-web-apps.md) with the actual controls. For a form backed by an API, follow one edit through [keyboard input](mobile-forms-and-input.md), [submission and recovery](dynamic-data-and-state.md) and [verification](mobile-testing.md). Keep unrelated surfaces out of a local fix.
+
 ## Decide what to show
 
 - **Drafts** — Mark missing material explicitly. A labelled image slot can convey its aspect ratio. Initials can represent an unavailable avatar when derived from a supplied name.

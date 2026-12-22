@@ -1,6 +1,6 @@
 ---
 name: web-design-engineer
-description: "Designs, builds and reviews visual web interfaces and interactions for pages, dashboards, React prototypes, HTML decks, charts and animations. Excludes backend-only work, prose edits and static documentation structure alone."
+description: "Designs, builds and reviews web UI for pages, dashboards, React prototypes, HTML decks, charts and animations. Handles responsive web apps on iPhone Safari and Android Chrome, including touch, forms, API-driven states, recovery and cross-browser testing. Excludes native-only and backend-only work, prose edits and static documentation structure alone."
 ---
 
 # Web Design Engineer
@@ -20,6 +20,10 @@ Identify the target screen, user action, expected result and relevant states fro
 | Substantial copy, imagery or missing client material | Keep [source and asset records](references/content-and-assets.md) with confirmed facts, permissions, credits and visible draft stand-ins. Use `scripts/check-content.mjs` for the bundled record formats. Never invent proof, data or customer endorsements. |
 | Standalone HTML or inline React | Use [prototype setup](references/standalone-prototypes.md) for loading order and dependency integrity. Keep pins and hashes. Use verified local assets when remote access is unavailable or unauthorized. |
 | Prototype, deck, dashboard or animation | Select the matching [output guide](references/output-guides.md). Consult [component examples](references/advanced-patterns.md) only for a specific pattern, adapting it to the host. |
+| Mobile web layout or interaction | Use [mobile layout and touch](references/mobile-web-apps.md) for browser bars, safe areas and gestures. Check [browser compatibility](references/mobile-browser-compatibility.md) when support or device capabilities vary. |
+| Mobile form or editable control | Use [forms and input](references/mobile-forms-and-input.md) for soft keyboards, focus, validation and text composition. |
+| Live data, mutations, navigation or resume | Use [dynamic data and state](references/dynamic-data-and-state.md) for request ordering, uncertain writes, session changes and recovery. |
+| Mobile regression, release check or performance issue | Select the relevant [mobile tests](references/mobile-testing.md) and [performance checks](references/mobile-performance.md). |
 
 Trace the primary action to its destination. If integration details are missing, specify the required route or handler and show the usable interaction up to that boundary. A disabled placeholder cannot satisfy a release requirement. Use fixtures for mock flows and confirm only observed outcomes. Publishing, external writes and real submissions require explicit authorization.
 
@@ -28,5 +32,7 @@ Trace the primary action to its destination. If integration details are missing,
 For implementation work, run relevant project checks. In a browser, inspect the changed screen at target sizes and exercise the primary action, keyboard path and applicable loading, empty, failure, theme or reduced-motion states. Check for overflow, broken links, script errors and differences from the brief. Compare against existing behavior before attributing a regression.
 
 Prefer the project's browser harness. If needed, read [browser audit](references/browser-audit.md) before running `node scripts/audit-ui.mjs <file-or-local-url>` from this skill directory. Inspect screenshots and exercise interactions separately. For changes to bundled examples or tools, run the corresponding [maintenance checks](references/browser-audit.md#maintaining-the-checker).
+
+For mobile web apps, verify the affected task through its visible outcome and relevant failure or recovery path. Report desktop resizing, touch emulation, browser engine tests and real device results separately. Identify untested target browsers and versions.
 
 Fix new failures and rerun the affected checks. If preview is blocked, run available checks and name the unverified flow and blocker. Deliver the requested artifact or review with observed results and remaining gaps, including any missing material that prevents release.
