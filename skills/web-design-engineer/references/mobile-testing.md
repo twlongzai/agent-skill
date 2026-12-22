@@ -31,6 +31,8 @@ For each run, record **build · environment and versions · steps and data · ex
 
 ## Maintain the bundled example
 
+For the [full pre-push check](browser-audit.md#maintaining-the-checker), run `node <skill>/scripts/check-all.mjs`. It includes both engines and the other maintenance checks. The commands below run only the Playwright portion.
+
 The [book search fixture](../assets/mobile-flow.html) runs locally with synthetic titles and in-memory saves. Try `海`, `山` or a missing title. The [optional suite](../scripts/check-mobile.mjs) exercises the fixture and the [live search example](mobile-forms-and-input.md#respect-input-method-editors). It accepts no app URL. The following command uses Node.js 22+, a local `playwright` or `@playwright/test` package and its matching Chromium and WebKit binaries from the repository root.
 
 ```bash

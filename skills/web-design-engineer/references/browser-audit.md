@@ -61,6 +61,10 @@ After a successful run:
 
 ## Maintaining the Checker
 
+Before pushing changes to this skill, run `node <skill>/scripts/check-all.mjs`. It runs all 56 checks across examples, content, Chrome (with `--browser`) and [both Playwright engines](mobile-testing.md#maintain-the-bundled-example). Only a final pass and exit code 0 indicate a complete run. Skips, cancellations, pending tests, missing results and setup failures block a pass.
+
+Use Node.js 22+, npm and a supported Chrome executable. Pass `--chrome "/path/to/Chrome"` if needed. The runner installs Playwright 1.61.1 temporarily and caches the matching browsers. Use this mode when downloads are authorized. Pass `--no-install` to use the current directory's existing Playwright package and browser binaries without installation. Keep the individual checks below for diagnosis.
+
 For changes to the mobile book search fixture or its Playwright suite, run the [cross-browser fixture checks](mobile-testing.md#maintain-the-bundled-example). They use separate browser dependencies. The Chrome audit below remains independent of Playwright.
 
 Run the checks for the changed component. Audit changes need both the CLI tests and the browser fixtures. Keep coverage notes aligned with the observed results. For record validation, run the content tests. For slide or timeline changes, run the example checks and verify affected rendering and React integration in a browser.

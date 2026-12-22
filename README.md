@@ -67,7 +67,23 @@ The static-site assets are a reusable template with local dependencies. The Appl
 
 Maintenance checks do not establish faster execution or better output from Astra, Sol, or Luna. Compare representative tasks separately on each model before claiming a model-specific improvement. Preserve a recoverable copy before replacing or removing existing skill files.
 
-For changes to the bundled templates and examples, these focused checks require Node.js and no package installation:
+### Web Design Engineer pre-push check
+
+Before pushing changes to `web-design-engineer`, run this command from the repository root.
+
+```bash
+node skills/web-design-engineer/scripts/check-all.mjs
+```
+
+It runs all **56 tests** in sequence, including 18 example checks, 15 content tests, 11 Chrome audit checks with `--browser` enabled and 12 Playwright tests (6 Chromium and 6 WebKit). The [runner](skills/web-design-engineer/scripts/check-all.mjs) stops at the first unsuccessful suite. Only a complete run prints the final pass total and exits with code 0. Missing prerequisites, failed, cancelled, skipped or pending tests and incomplete counts return a nonzero exit code.
+
+Use Node.js 22+, npm and an installed Chrome, Edge or Chromium. Add `--chrome "/path/to/Chrome"` for a nonstandard executable. The command prepares Playwright 1.61.1 in a temporary directory, downloads missing browser binaries to the Playwright cache and removes the temporary directory afterward. The first run needs access to the package and browser downloads. It leaves the repository dependencies unchanged.
+
+To use existing dependencies without downloading anything, add `--no-install`. Run from a directory with `playwright` or `@playwright/test` and matching Chromium and WebKit binaries. Use the script's absolute path when running outside the repository. Both modes require all four test groups. This is a manual command and does not install a Git hook.
+
+### Focused checks
+
+For development, these individual checks require Node.js and no package installation. The last command skips browser tests and covers only part of the pre-push check.
 
 ```bash
 node skills/static-website-builder/scripts/check-template.cjs

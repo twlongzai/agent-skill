@@ -31,8 +31,12 @@ Trace the primary action to its destination. If integration details are missing,
 
 For implementation work, run relevant project checks. In a browser, inspect the changed screen at target sizes and exercise the primary action, keyboard path and applicable loading, empty, failure, theme or reduced-motion states. Check for overflow, broken links, script errors and differences from the brief. Compare against existing behavior before attributing a regression.
 
-Prefer the project's browser harness. If needed, read [browser audit](references/browser-audit.md) before running `node scripts/audit-ui.mjs <file-or-local-url>` from this skill directory. Inspect screenshots and exercise interactions separately. For changes to bundled examples or tools, run the corresponding [maintenance checks](references/browser-audit.md#maintaining-the-checker).
+Prefer the project's browser harness. If needed, read [browser audit](references/browser-audit.md) before running `node scripts/audit-ui.mjs <file-or-local-url>` from this skill directory. Inspect screenshots and exercise interactions separately.
 
 For mobile web apps, verify the affected task through its visible outcome and relevant failure or recovery path. Report desktop resizing, touch emulation, browser engine tests and real device results separately. Identify untested target browsers and versions.
 
 Fix new failures and rerun the affected checks. If preview is blocked, run available checks and name the unverified flow and blocker. Deliver the requested artifact or review with observed results and remaining gaps, including any missing material that prevents release.
+
+## Maintaining this skill
+
+Use [focused checks](references/browser-audit.md#maintaining-the-checker) while editing the bundled examples or tools. Before pushing changes to this skill, run `node scripts/check-all.mjs` from this skill directory. Confirm that the final summary includes the Chrome audit and both Playwright engines with no skipped tests. This maintenance command applies only to the skill itself.
