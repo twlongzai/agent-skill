@@ -71,7 +71,9 @@ Get-ChildItem (Join-Path $repo "skills") -Directory | ForEach-Object {
 
 安裝後開啟新 task。在 CLI 或 IDE 輸入 `/skills`，或輸入 `$` 後搜尋下列名稱。若新 skill 未出現，重新啟動 Codex。
 
-Codex 預設會依 `description` 自動選用 skill。若只想停用某一個 skill，可在 `~/.codex/config.toml` 加入：
+從 Codex CLI 0.176.0 起，模型預設先看到技能名稱和位置，選用後才讀取 `SKILL.md`。`description` 仍是必填欄位，但預設不會出現在這份初始清單中。
+
+若只想停用某一個 skill，可在 `~/.codex/config.toml` 加入下列設定。
 
 ```toml
 [[skills.config]]
@@ -79,7 +81,31 @@ path = "/absolute/path/to/skill/SKILL.md"
 enabled = false
 ```
 
-變更 `config.toml` 後重新啟動 Codex。skill 內的 `agents/openai.yaml` 只提供 Codex/ChatGPT UI metadata，不影響其他 agent。
+變更 `config.toml` 後重新啟動 Codex。技能的 `agents/openai.yaml` 可設定顯示資訊與自動選用政策。
+
+### 跨專案自動套用 `write-like-human`（選用）
+
+加入全域規則後，提出寫作需求時就不必每次都輸入 `$write-like-human`。這項設定不需要修改 `config.toml`。
+
+1. 依上方「個人範圍」安裝技能。若在其他專案也能用 `/skills` 找到 `write-like-human`，可略過安裝。
+2. 開啟或建立 `~/.codex/AGENTS.md`。若已設定 `CODEX_HOME`，請改用該目錄下的 `AGENTS.md`。若同一目錄有內容非空的 `AGENTS.override.md`，Codex 只會讀取後者，請改編輯該檔案。
+3. 保留既有指示，將下列規則加到檔案末尾一次即可。
+
+```markdown
+當使用者要撰寫、改寫、潤飾、校對、縮寫、摘要或審閱供人閱讀的文章、信件、通知、履歷或文案時，請先讀取並套用 `write-like-human` 技能。只擷取資料、修改程式碼或調整版面時不使用。
+```
+
+儲存後開啟新的 Codex 工作階段。若要驗證自動選用，可在 Git 專案中執行下列指令。提示中不指定技能名稱。
+
+```bash
+codex exec --ephemeral --sandbox read-only --json '幫我把給同事的通知縮成 40 字以內，含標點。「想跟大家更新一下目前的進度，倉管小林說，這批 36 箱的貨預計 8 月 12 日到店，但還要等物流公司確認時間。」'
+```
+
+在 JSON 輸出中搜尋 `write-like-human/SKILL.md`，確認讀檔命令的 `item.completed` 事件中，`exit_code` 為 `0`。再檢查縮寫是否保留「預計」和「待物流確認」的意思。
+
+使用 Codex CLI 0.180.0-alpha.5 在 9 個獨立工作階段實測，7 題寫作需求都自動載入了技能，擷取資料與修改程式碼兩題都沒有誤觸。其他提示或版本的結果可能不同。
+
+若要取消這項全域規則，只需移除新增的段落，另開工作階段。
 
 ## 使用
 
@@ -111,6 +137,8 @@ Codex 會依工作內容自動選用技能。你也可以在提示中輸入 `$sk
 ## 官方參考
 
 - [OpenAI Codex：Build skills](https://developers.openai.com/codex/skills)
+- [Codex 全域與專案指示（AGENTS.md）](https://developers.openai.com/codex/guides/agents-md/)
+- [Codex CLI 非互動模式與 JSON 事件](https://developers.openai.com/codex/noninteractive/)
 - [Agent Skills 開放規格](https://agentskills.io/)
 
-本文件依 2026-07-13 可取得的官方文件撰寫；若產品介面或 discovery 路徑改變，以上游官方文件為準。
+若產品介面或技能搜尋路徑改變，請以官方文件為準。

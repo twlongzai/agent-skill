@@ -71,7 +71,9 @@ Get-ChildItem (Join-Path $repo "skills") -Directory | ForEach-Object {
 
 Start a new task after installation. In the CLI or IDE, enter `/skills` or type `$` and search for one of the skills listed below. Restart Codex if a new skill is missing.
 
-By default, Codex selects skills based on their `description` fields. To disable an individual skill, add this entry to `~/.codex/config.toml`.
+Starting with Codex CLI 0.176.0, the model sees skill names and locations by default. It reads `SKILL.md` after selecting a skill. The `description` field is still required, but the CLI omits it from the initial list by default.
+
+To disable an individual skill, add this entry to `~/.codex/config.toml`.
 
 ```toml
 [[skills.config]]
@@ -79,7 +81,31 @@ path = "/absolute/path/to/skill/SKILL.md"
 enabled = false
 ```
 
-Restart Codex after changing `config.toml`. A skill's `agents/openai.yaml` provides UI metadata specific to Codex and ChatGPT.
+Restart Codex after changing `config.toml`. A skill's `agents/openai.yaml` can configure its display settings and whether Codex can select it automatically.
+
+### Use `write-like-human` Automatically Across Projects (Optional)
+
+To request writing help without typing `$write-like-human` each time, add a global instruction. You can leave `config.toml` unchanged.
+
+1. Follow the personal installation steps above. Skip this step if `/skills` already lists `write-like-human` in other projects.
+2. Open or create `~/.codex/AGENTS.md`. If you set `CODEX_HOME`, use the `AGENTS.md` file in that directory. If the same directory contains a nonempty `AGENTS.override.md`, edit that file instead. Codex reads only one of the two files.
+3. Keep your existing instructions and append the rule below once.
+
+```markdown
+When the user asks you to draft, rewrite, polish, proofread, shorten, summarize, or review an article, letter, email, notice, résumé, or other copy for readers, first read and apply the `write-like-human` skill. Skip it when the task is limited to extracting data, editing code, or adjusting the layout.
+```
+
+Save the file and start a new Codex session. To check automatic selection, run this command in a Git repository. The prompt deliberately leaves out the skill name.
+
+```bash
+codex exec --ephemeral --sandbox read-only --json 'Shorten this update for my team to 25 words or fewer. Lin from the warehouse says the 36 boxes are expected at the store on August 12, pending confirmation from the carrier.'
+```
+
+Search the JSON output for `write-like-human/SKILL.md`. In the `item.completed` event for the command that read the file, check that `exit_code` is `0`. The shortened update should make clear that the carrier still needs to confirm the date.
+
+We tested the [original Traditional Chinese rule](CODEX-tw.md) in nine independent sessions with Codex CLI 0.180.0-alpha.5. Codex loaded the skill for all seven writing tasks and skipped it for both data extraction and code editing. The rule above is an English translation. Results may vary with other prompts or versions.
+
+To remove the global instruction, delete only the paragraph you added and start a new session.
 
 ## Usage
 
@@ -111,6 +137,8 @@ Use $static-website-builder and $write-like-human to turn these technical notes 
 ## Official References
 
 - [Build skills for OpenAI Codex](https://developers.openai.com/codex/skills)
+- [Global and project instructions with AGENTS.md](https://developers.openai.com/codex/guides/agents-md/)
+- [Codex CLI non-interactive mode and JSON events](https://developers.openai.com/codex/noninteractive/)
 - [Open Agent Skills specification](https://agentskills.io/)
 
-This guide reflects the official documentation available on July 13, 2026. Consult that documentation for later changes to the interface or skill discovery paths.
+Consult the official documentation for changes to the interface or skill discovery paths.
