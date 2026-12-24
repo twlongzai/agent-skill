@@ -1,6 +1,6 @@
 ---
 name: web-design-engineer
-description: "Designs, builds and reviews web UI for pages, dashboards, React prototypes, HTML decks, charts and animations. Handles responsive web apps on iPhone Safari and Android Chrome, including touch, forms, API-driven states, recovery and cross-browser testing. Excludes native-only and backend-only work, prose edits and static documentation structure alone."
+description: "Designs, builds and reviews web UI for pages, dashboards, React prototypes, HTML decks, charts and animations. Improves visual hierarchy, layout stability, keyboard access and page speed. Handles responsive web apps on iPhone Safari and Android Chrome, including touch, forms, API-driven states, recovery and cross-browser testing. Excludes native-only and backend-only work, prose edits and static documentation structure alone."
 ---
 
 # Web Design Engineer
@@ -17,12 +17,13 @@ Identify the target screen, user action, expected result and relevant states fro
 
 | Need | Reference and decision |
 | --- | --- |
+| Improve an existing website or verify a UI fix | Select the relevant [interface checks](references/interface-review.md) for moving controls, loading placeholders, keyboard navigation, clutter, JavaScript or fonts. Compare the same task before and after. |
 | Substantial copy, imagery or missing client material | Keep [source and asset records](references/content-and-assets.md) with confirmed facts, permissions, credits and visible draft stand-ins. Use `scripts/check-content.mjs` for the bundled record formats. Never invent proof, data or customer endorsements. |
 | Standalone HTML or inline React | Use [prototype setup](references/standalone-prototypes.md) for loading order and dependency integrity. Keep pins and hashes. Use verified local assets when remote access is unavailable or unauthorized. |
 | Prototype, deck, dashboard or animation | Select the matching [output guide](references/output-guides.md). Consult [component examples](references/advanced-patterns.md) only for a specific pattern, adapting it to the host. |
 | Mobile web layout or interaction | Use [mobile layout and touch](references/mobile-web-apps.md) for browser bars, safe areas and gestures. Check [browser compatibility](references/mobile-browser-compatibility.md) when support or device capabilities vary. |
 | Mobile form or editable control | Use [forms and input](references/mobile-forms-and-input.md) for soft keyboards, focus, validation and text composition. |
-| Live data, mutations, navigation or resume | Use [dynamic data and state](references/dynamic-data-and-state.md) for request ordering, uncertain writes, session changes and recovery. |
+| Conflicting UI states, live data, mutations, navigation or resume | Use [dynamic data and state](references/dynamic-data-and-state.md) for transitions, request ordering, uncertain writes, session changes and recovery. |
 | Mobile regression, release check or performance issue | Select the relevant [mobile tests](references/mobile-testing.md) and [performance checks](references/mobile-performance.md). |
 
 Trace the primary action to its destination. If integration details are missing, specify the required route or handler and show the usable interaction up to that boundary. A disabled placeholder cannot satisfy a release requirement. Use fixtures for mock flows and confirm only observed outcomes. Publishing, external writes and real submissions require explicit authorization.

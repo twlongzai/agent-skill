@@ -29,6 +29,8 @@ For substantial work, review the rendered result against five observable criteri
 
 Report located observations and their impact, not a subjective showcase score. An existing brand colour, system font, asymmetric composition or static hero is not itself a defect. For a local fix, review only relevant criteria and compare with the surrounding UI.
 
+If the main action is hard to find, [test what can be removed](interface-review.md#the-next-action-gets-lost). If the screen looks correct only after loading, [check moving controls](interface-review.md#a-control-moves-during-loading-or-interaction) and [measure the initial load](interface-review.md#initial-load-is-slow).
+
 ## Language, Media and Performance
 
 - Prefer available brand fonts with the necessary glyphs. Verify Chinese glyph fallback, mixed-script baseline/weight and long strings; a Latin font loading successfully does not prove CJK coverage. System fonts remain a valid choice. Keep the actual text rather than shortening essential facts to pass a screenshot check.

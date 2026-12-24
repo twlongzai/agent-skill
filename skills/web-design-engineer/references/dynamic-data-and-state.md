@@ -2,6 +2,20 @@
 
 Trace the action from the actual control through the project's router, API client and cache to the visible result. Reuse their cancellation, retry and session policies. If the integration is missing, document the required response and recovery contract. Exercise a local fixture and keep real submissions outside the test.
 
+## Find conflicting states
+
+When several flags disagree, list the combinations the user can actually see. For each event, record the current state, allowed next state and effect. For example, an editor that can close during a save needs to distinguish the open editor from the write in progress.
+
+| Starting point | Event | Expected outcome |
+| --- | --- | --- |
+| Editing A | Submit | Mark A pending and send one write. Ignore repeated activation for that operation. |
+| Saving A | Close A and open B | Keep tracking A separately. B has its own draft and feedback. |
+| Editing B | A's response arrives | Reconcile A. Leave B's content, focus and save status alone. |
+
+Test that sequence with both success and failure. Reopen A with a newer edit to catch code that matches only the record ID. Use the operation or draft version to decide which result still applies. Express mutually exclusive phases with one status where that simplifies the code. Keep independent facts separate.
+
+If several recent fixes protect the same rule, add a regression case at the shared decision point. For many possible event orders, generate sequences and assert an invariant such as “a response for an earlier draft cannot clear a later edit.” A small reproducible counterexample is enough to justify a focused fix.
+
 ## Keep reads current
 
 - Identify each read by account, route, filters, sort and page as applicable. Invalidate the previous request as soon as the intent changes, even before a debounce timer fires. Stop timers and cancel obsolete requests on clear, navigation or teardown.
