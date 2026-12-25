@@ -9,7 +9,9 @@ Identify the source of truth, affected pages, reading order, locales and how rea
 
 For advice or review alone, return the affected paths, proposed changes and a way to verify them. Leave files untouched.
 
-Choose by what readers do. A handbook with search, chapter links and a language switch fits this skill. For a calculator or data-entry workflow, use `web-design-engineer` when available, even on static hosting. For a mixed site, keep the reading structure here and use that skill for the interactive tool. Treat installing a PWA or reopening a hosted site offline as separate requirements from opening local files.
+Choose by what readers do. A handbook with chapter links, search and a language switch needs only this skill. For a standalone calculator, quiz or data-entry workflow, use `web-design-engineer` when available, even on static hosting. For a mixed site, handle Markdown, navigation, search and local delivery here. Read the design skill once if available for the tool, validation and recovery. Otherwise follow the project's UI conventions. Test the full path from chapter to tool and back.
+
+For direct `file://` use, bundle required scripts, styles, fonts and images locally. Inline them for single-file delivery. Keep required offline features usable without a CDN or server. Test offline reopening of a hosted site and PWA installation separately when requested.
 
 ## Follow the change through the site
 
@@ -18,7 +20,7 @@ For a local fix, edit the source and follow its dependencies. For example, when 
 | Change | Guidance and required result |
 | --- | --- |
 | New site or shared structure | Use [site authoring](references/site-authoring.md) to plan routes and share navigation. Adapt the [starter](assets/static-site-template/) only if no structure exists. Keep vendor licences and only the requested locales. |
-| Layout or controls | Apply [layout and accessibility](references/layout-principles.md) to the affected elements. Keep chapters or sections easy to follow, body text at least 16px and mobile targets at least 44px. |
+| Layout or controls | Apply [layout and accessibility](references/layout-principles.md) to the affected elements. Keep chapters or sections easy to follow, body text at least 16px and mobile touch targets at least 44 × 44 CSS px, including navigation and primary actions. |
 | Mobile reading or navigation | Follow [mobile reading](references/mobile-reading.md) for short screens, touch, search during text composition, delayed section links and returning to a chapter. |
 | Markdown or syntax highlighting | Follow [Markdown pages](references/markdown-pages.md). In the template, run `node scripts/sync-markdown.cjs <shell.html> <source.md>` from this skill directory to regenerate safe inline JSON. Rerun with `--check`. Sanitize rendered HTML with DOMPurify before insertion. |
 | Language routing | Follow [multilingual sites](references/multilingual-sites.md). Localize content and controls. Switch by page ID, falling back to the destination locale's homepage if needed. |

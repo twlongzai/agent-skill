@@ -10,6 +10,7 @@ Choose checks by the changed behavior and the reader's actual opening mode. The 
 | New site or architecture | All page routes and each distinct shell in a browser; desktop/mobile, navigation, search, intended opening modes and applicable repository checks. |
 | Markdown or localization | Select the relevant Markdown/library/fallback/source or language-routing checks below. |
 | Mobile reading or navigation | Select [phone checks](#phone-checks) for the affected route and a neighboring working path. |
+| Chapter with an interactive tool | Open the chapter from the index, try an invalid entry, correct it and verify the result. Return to the intended chapter. For local delivery, repeat with network access blocked. |
 
 Run relevant repository checks when defined. A targeted edit does not require adding a server, build system, search, another locale, or a new architecture to satisfy an unrelated checklist item. When file opening is a requirement, verify `file://`; otherwise use the project's actual preview/hosted mode.
 
@@ -28,6 +29,7 @@ Use the [mobile reading guide](mobile-reading.md) to diagnose failures. Reproduc
 | Open the menu halfway down a chapter. Tap the original button position. Try the close button, backdrop and Escape on separate openings. | No accidental trip home. While open, the drawer holds focus and the background stays still. Dismissal restores focus and reading position. |
 | Rotate with results open, expand and retract the address bar, enlarge text to 200% and zoom. Try short landscape and wide touch layouts. | All links, language options and controls remain reachable. Measure the real hit areas. No heading hides behind the top bar. |
 | Search for `程式碼` using a Chinese keyboard. Choose a candidate, cancel another composition, paste and clear. | No interim empty message or duplicate update. Results remain reachable above the keyboard or by scrolling. |
+| Check the site's [search mode](mobile-reading.md#search-with-the-keyboard-open). Follow a result by keyboard and by touch. | Local filtering updates once per changed, settled query. Submitted search runs once per explicit keyboard or button submission and never on candidate selection. |
 | Delay the Markdown response and follow a cross-page search result. Repeat after scrolling away during loading. Try Back and Forward. | The first visit shows the requested heading. Late rendering respects a newer reading position. History navigation preserves the intended chapter. |
 | Navigate with VoiceOver on iPhone and TalkBack on Android. Check dark mode, reduced motion and focus visibility. | The drawer, close button and result links have meaningful localized names. Hidden links stay out of navigation. |
 
@@ -73,5 +75,5 @@ For each selected check, verify the site in the way a reader will actually open 
 - When source changes, confirm `.md` and safe inline JSON decode to identical text, including technical examples and trailing newlines. Exercise body-read failure fallback when modifying the loader.
 - Confirm search entries point to existing pages/anchors and can find known newly added content; updating `pages` does not regenerate `searchIndex`.
 - Close the mobile drawer and confirm hidden controls leave the Tab order, `aria-hidden`/`aria-expanded` agree, and focus returns to the toggle when closing from inside the drawer.
-- Confirm relevant mobile interactive targets are at least 44px.
+- Confirm mobile touch targets, including navigation and primary actions, measure at least 44 × 44 CSS px.
 - Inspect sanitized Markdown output containing raw HTML; script/handler/unsafe-URL payloads must not execute. A parser smoke check alone does not prove sanitization.

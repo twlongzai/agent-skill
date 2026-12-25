@@ -31,7 +31,7 @@ For phone browsers, choose the [target environments](mobile-browser-compatibilit
 - **Hierarchy** — Group related material with alignment, type scale and whitespace. Fix sparse pages through composition before adding content. Check the actual brand fonts, language coverage and line breaks. Use emoji as icons only where the product already does.
 - **Interaction** — Make focus, pending, disabled and error states distinguishable. Use motion or effects only when they clarify a change or support the requested art direction. Check reduced motion and actual rendering costs when relevant.
 
-For a new design without local size conventions, start with 16–18px web body text, 44px mobile touch targets, 24px or larger text in 1920×1080 presentations and 12pt or larger print text. Check readability in the intended format.
+For a new design without local size conventions, start with 16–18px web body text, [44 × 44 CSS px mobile touch targets](mobile-web-apps.md#make-the-task-work-by-touch), 24px or larger text in 1920×1080 presentations and 12pt or larger print text. Check readability in the intended format.
 
 ## Compare requested variants
 

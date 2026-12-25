@@ -1,6 +1,8 @@
 # Standalone Browser Prototypes
 
-Read when building a standalone HTML/React artifact. Existing application conventions take precedence; these examples do not require changing an app to classic scripts or CDN dependencies.
+Read when building a standalone HTML/React artifact. Preserve existing application conventions.
+
+For direct `file://` opening or offline use, keep required scripts, styles, fonts, images and data local. Embed them for a single-file delivery. Avoid fetching adjacent files from `file://`. Open the file without a server, block network requests and exercise the task. For a hosted site that must reopen offline, test the hosted URL after the intended cache setup with the network disabled.
 
 Jump to [HTML](#html-file-structure), [React and Babel](#react--babel-inline-jsx), [script loading](#scope-and-script-loading), [CSS](#css-best-practices), [file management](#file-management) or [CDN examples](#common-cdn-resources).
 
@@ -26,7 +28,7 @@ Jump to [HTML](#html-file-structure), [React and Babel](#react--babel-inline-jsx
 
 ### React + Babel (Inline JSX)
 
-For standalone HTML React prototypes, the following pinned CDN scripts are a reproducible starting point. Keep their integrity checks. If the CDN is unavailable or an integrity check fails, use verified local copies or another verified source; do not remove integrity as a workaround. For existing React/Vite/Next/etc. projects, use the repo's package manager, local dependencies, build scripts, and component conventions instead of CDN scripts.
+For an online standalone React prototype that permits remote dependencies, the following pinned CDN scripts are a reproducible starting point. If the CDN is unavailable or an integrity check fails, use verified local copies or another permitted, verified source. Keep integrity checks enabled. For existing React/Vite/Next/etc. projects, use the repo's package manager, local dependencies, build scripts and component conventions.
 
 ```html
 <script src="https://unpkg.com/react@18.3.1/umd/react.development.js"
@@ -74,7 +76,7 @@ These UMD scripts and inline Babel examples are for standalone browser prototype
 
 ## Common CDN Resources
 
-**Default to hand-written CSS or resources from the brand/design system.** In existing repositories, prefer installed dependencies and project tooling. The CDN resources below should only be loaded for standalone artifacts or quick prototypes when the scenario clearly calls for them - do not include everything by default.
+**Default to hand-written CSS or resources from the brand/design system.** In existing repositories, prefer installed dependencies and project tooling. Use the CDN examples below only for online standalone artifacts or quick prototypes that need and permit remote dependencies.
 
 ### Use When the Scenario Clearly Requires It
 

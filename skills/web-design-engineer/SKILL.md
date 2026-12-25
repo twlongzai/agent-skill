@@ -7,6 +7,8 @@ description: "Designs, builds and reviews web UI for pages, dashboards, React pr
 
 Identify the target screen, user action, expected result and relevant states from the brief, code and supplied assets. Inspect nearby components and tests. Preserve the project's framework, modules, dependencies, brand and design system. Ask only when a missing decision materially affects the result and cannot be inferred.
 
+Use this skill alone for an isolated UI fix or standalone tool, even on static hosting. For a static site's Markdown, chapter navigation, language links or handbook search, use `static-website-builder` when available. If the site also needs a calculator, quiz or data entry, read both available skills before editing. Keep the reading structure with that skill and handle the tool, validation and recovery here. Verify the path from a chapter through the interaction and back.
+
 ## Choose the smallest complete change
 
 - **Local fix** — Reproduce the problem if possible and change the affected component. For a menu hidden behind a sticky header, check stacking, clipping, keyboard access and focus on close before changing global styles.
@@ -19,7 +21,7 @@ Identify the target screen, user action, expected result and relevant states fro
 | --- | --- |
 | Improve an existing website or verify a UI fix | Select the relevant [interface checks](references/interface-review.md) for moving controls, loading placeholders, keyboard navigation, clutter, JavaScript or fonts. Compare the same task before and after. |
 | Substantial copy, imagery or missing client material | Keep [source and asset records](references/content-and-assets.md) with confirmed facts, permissions, credits and visible draft stand-ins. Use `scripts/check-content.mjs` for the bundled record formats. Never invent proof, data or customer endorsements. |
-| Standalone HTML or inline React | Use [prototype setup](references/standalone-prototypes.md) for loading order and dependency integrity. Keep pins and hashes. Use verified local assets when remote access is unavailable or unauthorized. |
+| Standalone HTML or inline React | Use [prototype setup](references/standalone-prototypes.md) for loading order and dependency integrity. Keep pins and hashes. For `file://`, offline use or restricted network access, use verified local or embedded dependencies. |
 | Prototype, deck, dashboard or animation | Select the matching [output guide](references/output-guides.md). Consult [component examples](references/advanced-patterns.md) only for a specific pattern, adapting it to the host. |
 | Mobile web layout or interaction | Use [mobile layout and touch](references/mobile-web-apps.md) for browser bars, safe areas and gestures. Check [browser compatibility](references/mobile-browser-compatibility.md) when support or device capabilities vary. |
 | Mobile form or editable control | Use [forms and input](references/mobile-forms-and-input.md) for soft keyboards, focus, validation and text composition. |

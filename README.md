@@ -42,7 +42,7 @@ Choose by the requested work:
 - Use `macos-media-library` to preview or consolidate media from selected local, external, or cloud sources, or to build a SwiftUI app for an existing media folder.
 - Use `macos-photos-video-covers` to find or replace video poster frames in Photos.app.
 - Use `static-website-builder` for handbooks, tutorials and other reading sites. Its [mobile reading guide](skills/static-website-builder/references/mobile-reading.md) covers touch navigation, short screens, Chinese search input and delayed chapter links. Keep the project's existing tools and structure.
-- Choose by the task even when all files are statically hosted. For a recipe handbook with a portion calculator, use `static-website-builder` for chapters and language switching and `web-design-engineer` for the calculator. Opening local files and using a hosted app offline are separate requirements.
+- For a [mobile site with both reading and interaction](docs/mobile-web-skills.md), either skill can bring in the other. In a recipe handbook, `static-website-builder` handles chapters, search and local files. `web-design-engineer` handles portion calculations, validation and error recovery. A standalone calculator only needs the latter, even on static hosting.
 - For mobile web apps, use `web-design-engineer` for [touch and safe areas](skills/web-design-engineer/references/mobile-web-apps.md), [forms and input methods](skills/web-design-engineer/references/mobile-forms-and-input.md), [API state and recovery](skills/web-design-engineer/references/dynamic-data-and-state.md), [browser support](skills/web-design-engineer/references/mobile-browser-compatibility.md) and [performance](skills/web-design-engineer/references/mobile-performance.md). Native-only and backend-only tasks stay outside this skill.
 - Use `apple-foundation-models-skill-legacy` for Foundation Models integration targeting iOS 26 / macOS 26 or earlier; add `swiftui-expert-skill` when the work also needs SwiftUI-specific state, layout, navigation, or rendering guidance.
 - Use `write-like-human` for an actual prose drafting or editing task. A small correction may leave already suitable wording unchanged.
@@ -67,6 +67,18 @@ Completion depends on the requested outcome and the affected behavior. Run relev
 The static-site assets are a reusable template with local dependencies. The Apple examples include host-dependent excerpts, not complete buildable applications; consult their [sample map](skills/apple-foundation-models-skill-legacy/references/sample-project-map.md) for dependencies, provenance, and limits. Browser/OS compatibility and device behavior must be checked in the consuming project.
 
 Maintenance checks do not establish faster execution or better output from Astra, Sol, or Luna. Compare representative tasks separately on each model before claiming a model-specific improvement. Preserve a recoverable copy before replacing or removing existing skill files.
+
+### Using both mobile web skills
+
+The [joint guide](docs/mobile-web-skills.md) follows a reader from a search result to a calculator and back. Local filters can update as the reader types. Searches that wait for submission need a native form and a visible submit button. Both should wait for Chinese text composition to finish. On new mobile static sites, give navigation and primary actions at least 44 × 44 CSS px of touch space. Bundle required resources locally for direct file opening and test hosted offline access separately.
+
+To [test automatic selection in Codex](evals/README.md#test-both-web-skills-in-codex), use Python 3.11+, Git and a signed-in Codex CLI. This command runs eight real model sessions and consumes model usage.
+
+```bash
+python3 evals/check_web_activation.py
+```
+
+The runner stages the checkout in temporary projects. It checks full skill reads before implementation, including four mixed tasks and a data-only control. Run both suites below to verify the bundled code separately.
 
 ### Static Website Builder template checks
 

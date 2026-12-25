@@ -1,0 +1,25 @@
+# Choosing skills for a mobile website
+
+A handbook and a calculator can both run from static files. Choose the skill by what the reader needs to do.
+
+| Task | Which skill to use |
+| --- | --- |
+| Find a chapter, search local Markdown or switch languages | [`static-website-builder`](../skills/static-website-builder/SKILL.md) handles reading order, links, search and local files. |
+| Calculate portions, validate a form or recover from a failed request | [`web-design-engineer`](../skills/web-design-engineer/SKILL.md) handles the controls, feedback and recovery. |
+| Read a recipe and adjust its quantities | Use both. The handbook supplies the current recipe and its original quantities. The calculator validates the serving count and updates the displayed amounts. |
+
+Either skill can lead a mixed task. Read the other skill once if available. Keep the project's framework and design system. Edit the source that drives the affected pages and leave unrelated components alone.
+
+## Decisions the two skills share
+
+- **Offline access.** For [direct file opening](../skills/static-website-builder/references/verification.md), keep Markdown and search data inline. Bundle required scripts, styles and images locally, or embed them for a single HTML file. Test with the network blocked. A hosted site that must reopen offline needs a separate test after the initial visit.
+- **Touch.** On new mobile sites, give navigation and primary actions [hit areas](../skills/web-design-engineer/references/mobile-web-apps.md) of at least 44 × 44 CSS px. Check the actual tappable area in both orientations. Preserve zoom and keep controls clear of screen edges and browser bars.
+- **Search.** A labeled [live filter](../skills/static-website-builder/references/mobile-reading.md#search-with-the-keyboard-open) over local data can work without a submit button. For [explicit submission](../skills/web-design-engineer/references/mobile-forms-and-input.md), use a native form, visible label, stable field name and submit button. In both cases, let readers finish composing Chinese text. Selecting a candidate must never submit the form or trigger a duplicate search.
+
+## Check a recipe from search to calculation
+
+1. Open the handbook as readers will. Search for `白米` with a Chinese keyboard. Check that the label stays visible after typing and that the results update at the intended time. Follow the result to the rice recipe.
+2. For a recipe with 180 g of rice for two people, enter zero servings. Check that the error is visible and the field still shows `0`.
+3. Correct the count to four. Verify that the recipe shows 360 g, then switch chapters and check that the next recipe uses its own quantities.
+
+Record which steps ran on [iPhone Safari and Android Chrome](../skills/web-design-engineer/references/mobile-testing.md). Report emulation and physical device results separately.

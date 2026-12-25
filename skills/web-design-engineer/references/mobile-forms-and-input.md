@@ -1,10 +1,12 @@
 # Mobile Forms and Input
 
-Use for data entry, search, sign-in or uploads. Test the existing form with the phone's keyboard, autofill and actual input languages.
+Use for data entry, search, sign-in or uploads. Test the controls with the phone's keyboard, autofill and actual input languages.
 
 ## Choose useful controls
 
-- Use a native form, visible labels, stable names and a submit button. Choose `type` for the value, [autocomplete](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Attributes/autocomplete) for its purpose, [inputmode](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Global_attributes/inputmode) for the keyboard and [enterkeyhint](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Global_attributes/enterkeyhint) for the action label. The last two are hints. Implement validation and the action separately.
+- For an immediate local filter, label the search field and update results and empty-state announcements only after the text settles. A form and submit button are optional when there is no separate submit action.
+- For explicit search or data submission, use a native form, visible labels, stable field names and a visible submit button. Route taps and keyboard submission through the same `submit` handler. Confirming an input method candidate must never submit.
+- Choose `type` for the value, [autocomplete](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Attributes/autocomplete) for its purpose, [inputmode](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Global_attributes/inputmode) for the keyboard and [enterkeyhint](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Global_attributes/enterkeyhint) for the action label. The last two are hints. Implement validation and the action separately.
 - Preserve leading zeroes in identifiers with `type="text"`. Add `inputmode="numeric"` only for digits-only formats. Use `type="tel"` for phone numbers. Allow paste and password managers. For a one-time code, try `autocomplete="one-time-code"` and retain manual entry.
 - Start with readable field text, for example 16 CSS px. Check focus zoom, keyboard Next and Done, native pickers and autofill on both targets. Keep values intact while moving between fields, rotating, dismissing the keyboard or returning from a picker.
 
@@ -39,7 +41,7 @@ function bindLiveSearch(field, onQuery) {
 }
 ```
 
-Type `高雄` with a Chinese keyboard. Verify that provisional text starts no search, each changed committed value reaches the search handler once and selecting a candidate never submits the form. Cancel a composition, paste text, clear the field and retry a failed search. Give retry its own action and [ignore stale responses](dynamic-data-and-state.md).
+Type `高雄` with a Chinese keyboard. Verify that provisional text starts no search. A live filter should update once per changed committed value. An explicit search should wait for submission and run once per submit. Test candidate selection, cancellation, paste and clear. For remote search, retry a failed query with a separate action and [ignore stale responses](dynamic-data-and-state.md).
 
 ## Recover from errors and interruptions
 

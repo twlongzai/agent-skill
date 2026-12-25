@@ -13,7 +13,7 @@ Use the project's minimum and current OS and browser versions. If there is no su
 
 ## Open and dismiss the menu
 
-Use links for destinations and buttons for actions. Keep navigation controls at least 44 × 44 CSS px on phones, including wide landscape screens. Consider [coarse pointers](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@media/any-pointer) separately from the layout breakpoint. Preserve normal scrolling, zoom and browser edge gestures. Provide a tap path for every action.
+Use links for destinations and buttons for actions. Give navigation and primary controls a hit area of at least 44 × 44 CSS px on phones, including wide landscape screens. Measure the tappable area around each icon and check for overlap. Consider [coarse pointers](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@media/any-pointer) separately from the layout breakpoint. Preserve normal scrolling, zoom and browser edge gestures. Provide a tap path for every action.
 
 Give a [modal drawer](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/) a localized name and a visible close button. Move focus inside, contain Tab and Shift+Tab, make the [background inert](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Global_attributes/inert) and prevent the article from scrolling underneath. Keep the opener's original screen position clear of unrelated actions.
 
@@ -21,7 +21,10 @@ Support dismissal by close button, backdrop and Escape. Restore the reading posi
 
 ## Search with the keyboard open
 
-Use a labeled search input with readable text. Keep the caret and draft intact while choosing a candidate. Track `compositionstart` and [`compositionend`](https://developer.mozilla.org/en-US/docs/Web/API/Element/compositionend_event), respect `isComposing` and defer results and empty-state announcements during composition. Compare the settled value with the previous query so cancellation or a trailing `input` event cannot duplicate a search. Keep each result a link with a meaningful name.
+Use a visible label and readable input text. Keep the caret and draft intact while choosing a candidate. Track `compositionstart` and [`compositionend`](https://developer.mozilla.org/en-US/docs/Web/API/Element/compositionend_event), respect `isComposing` and defer results and empty-state announcements during composition. Keep each result a keyboard-accessible link with a meaningful name.
+
+- **Instant local filtering** — The starter filters its inline index as the reader types. No submit button is required. Compare the settled value with the previous query so cancellation or a trailing `input` event cannot duplicate a search.
+- **Submitted search** — Provide a native form, a stable input `name` and a visible submit button. Handle the form's `submit` event once for both keyboard and tap. Choosing an input method candidate with Enter must not trigger a search.
 
 The keyboard can shrink the [visual viewport](https://developer.mozilla.org/en-US/docs/Web/API/VisualViewport) while the layout viewport stays the same. Test whether the field, results and close button remain reachable. If a fixed drawer needs to follow the visible area, feature-detect `visualViewport`, account for offsets and zoom, and clean up resize and scroll listeners on close. A height change alone cannot identify the keyboard.
 

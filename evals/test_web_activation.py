@@ -1,0 +1,87 @@
+"""Offline tests for the live Codex evaluator. No model or user profile required."""
+
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+
+from check_web_activation import BOTH, CASES, DELIVERY, STATIC, WEB, score
+
+
+BODIES = {name: f"name: {name}\n\nFull instructions for {name}." for name in BOTH}
+
+
+def command(output, status="completed"):
+    return {"type": "command_execution", "command": "cat SKILL.md", "status": status,
+            "exit_code": 0 if status == "completed" else 1, "aggregated_output": output}
+
+
+class ActivationTests(unittest.TestCase):
+    def evaluate(self, *items, required=BOTH, complete=True):
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / "index.html"
+
+            def events():
+                for index, item in enumerate(items):
+                    if item == "write":
+                        path.write_text("<html></html>", encoding="utf-8")
+                        item = {"type": "file_change"}
+                    yield {"type": "item.completed", "item": dict(item, id=index + 1)}
+                if complete:
+                    yield {"type": "turn.completed"}
+
+            return score(events(), required, BODIES, path)
+
+    def test_implicit_cases_and_repeat(self):
+        self.assertEqual(len(CASES), 8)
+        self.assertEqual(sum(required == BOTH for required, _ in CASES.values()), 4)
+        self.assertEqual(CASES["handbook"], CASES["repeat"])
+        for _, prompt in CASES.values():
+            for name in BOTH:
+                self.assertNotIn(name, prompt + DELIVERY)
+
+    def test_both_entrypoints_in_one_command(self):
+        result = self.evaluate(command("\n".join(BODIES.values())), "write")
+        self.assertTrue(result["activation_passed"])
+        self.assertEqual(len(result["reads"]), 1)
+
+    def test_either_skill_can_lead(self):
+        for a, b in [BOTH, BOTH[::-1]]:
+            result = self.evaluate(command(BODIES[a]), command(BODIES[b]), "write")
+            self.assertTrue(result["activation_passed"])
+            self.assertEqual([r["skills"] for r in result["reads"]], [[a], [b]])
+
+    def test_self_report_catalog_and_partial_read_do_not_count(self):
+        result = self.evaluate({"type": "agent_message", "text": BODIES[WEB]},
+                               command(BODIES[STATIC]), command(WEB + "/SKILL.md"),
+                               command(BODIES[WEB][:-5]), "write")
+        self.assertFalse(result["activation_passed"])
+
+    def test_probes_and_unrelated_edits_are_not_delivery(self):
+        probe = dict(command(""), command="ls index.html 2>/dev/null")
+        result = self.evaluate(probe, {"type": "file_change"}, command(BODIES[WEB]),
+                               "write", required=(WEB,))
+        self.assertTrue(result["activation_passed"])
+        self.assertEqual(result["first_write"], 4)
+
+    def test_late_read_fails(self):
+        result = self.evaluate(command(BODIES[STATIC]), "write", command(BODIES[WEB]))
+        self.assertFalse(result["activation_passed"])
+        self.assertFalse(result["reads"][-1]["before_write"])
+
+    def test_compound_failure_cannot_pass_either_control(self):
+        for required in [(WEB,), ()]:
+            result = self.evaluate(command(BODIES[WEB], "failed"), "write", required=required)
+            self.assertFalse(result["activation_passed"])
+
+    def test_control_checks_the_entire_session(self):
+        self.assertTrue(self.evaluate("write", required=())["activation_passed"])
+        self.assertFalse(self.evaluate("write", command(BODIES[STATIC]), required=())["activation_passed"])
+
+    def test_missing_delivery_or_completion_fails(self):
+        read = command("\n".join(BODIES.values()))
+        self.assertFalse(self.evaluate(read)["activation_passed"])
+        self.assertFalse(self.evaluate(read, "write", complete=False)["activation_passed"])
+
+
+if __name__ == "__main__":
+    unittest.main()
