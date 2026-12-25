@@ -29,7 +29,7 @@ The shared `name` and `description` frontmatter is intentionally portable. Files
 | [`skills/macos-gcp-incident-response`](skills/macos-gcp-incident-response/SKILL.md) | Guides authorized macOS malware investigations and related Google Cloud credential or billing abuse, with evidence preservation and approval-gated response. |
 | [`skills/macos-media-library`](skills/macos-media-library/SKILL.md) | Guides photo and video inventory, verified copy into one folder, and development of a native SwiftUI macOS library app. |
 | [`skills/macos-photos-video-covers`](skills/macos-photos-video-covers/SKILL.md) | Finds, improves, and restores video covers in Photos.app, with local frame analysis and concurrency sized to available memory. |
-| [`skills/static-website-builder`](skills/static-website-builder/SKILL.md) | Helps build and improve text-first static sites with plain HTML, CSS, and JavaScript, including multilingual navigation, local Markdown rendering, and a reusable template. |
+| [`skills/static-website-builder`](skills/static-website-builder/SKILL.md) | Builds text-first sites with HTML, CSS and JavaScript. Includes a reusable template with local Markdown, multilingual search and navigation for desktop, iPhone Safari and Android Chrome. |
 | [`skills/swiftui-expert-skill`](skills/swiftui-expert-skill/SKILL.md) | Guides SwiftUI implementation, review, architecture, state management, performance, and modern API usage. |
 | [`skills/web-design-engineer`](skills/web-design-engineer/SKILL.md) | Guides visual and interactive front-end work for pages, prototypes, dashboards, slide decks, UI mockups and mobile web apps in iPhone Safari and Android Chrome. |
 | [`skills/write-like-human`](skills/write-like-human/SKILL.md) | Guides drafting, rewriting, polishing, summarizing, tone adaptation, and prose review so writing stays natural, specific, and credible. |
@@ -41,7 +41,8 @@ Choose by the requested work:
 - Use `macos-gcp-incident-response` for explicitly authorized macOS investigations and related Google Cloud credential or billing abuse. The skill does not itself authorize access, containment, or communications.
 - Use `macos-media-library` to preview or consolidate media from selected local, external, or cloud sources, or to build a SwiftUI app for an existing media folder.
 - Use `macos-photos-video-covers` to find or replace video poster frames in Photos.app.
-- Use `static-website-builder` for text-first static reading sites and their navigation, local Markdown, or language structure; use `web-design-engineer` for visual and interactive web design. Existing project tooling and scope take precedence over a starter template.
+- Use `static-website-builder` for handbooks, tutorials and other reading sites. Its [mobile reading guide](skills/static-website-builder/references/mobile-reading.md) covers touch navigation, short screens, Chinese search input and delayed chapter links. Keep the project's existing tools and structure.
+- Choose by the task even when all files are statically hosted. For a recipe handbook with a portion calculator, use `static-website-builder` for chapters and language switching and `web-design-engineer` for the calculator. Opening local files and using a hosted app offline are separate requirements.
 - For mobile web apps, use `web-design-engineer` for [touch and safe areas](skills/web-design-engineer/references/mobile-web-apps.md), [forms and input methods](skills/web-design-engineer/references/mobile-forms-and-input.md), [API state and recovery](skills/web-design-engineer/references/dynamic-data-and-state.md), [browser support](skills/web-design-engineer/references/mobile-browser-compatibility.md) and [performance](skills/web-design-engineer/references/mobile-performance.md). Native-only and backend-only tasks stay outside this skill.
 - Use `apple-foundation-models-skill-legacy` for Foundation Models integration targeting iOS 26 / macOS 26 or earlier; add `swiftui-expert-skill` when the work also needs SwiftUI-specific state, layout, navigation, or rendering guidance.
 - Use `write-like-human` for an actual prose drafting or editing task. A small correction may leave already suitable wording unchanged.
@@ -66,6 +67,20 @@ Completion depends on the requested outcome and the affected behavior. Run relev
 The static-site assets are a reusable template with local dependencies. The Apple examples include host-dependent excerpts, not complete buildable applications; consult their [sample map](skills/apple-foundation-models-skill-legacy/references/sample-project-map.md) for dependencies, provenance, and limits. Browser/OS compatibility and device behavior must be checked in the consuming project.
 
 Maintenance checks do not establish faster execution or better output from Astra, Sol, or Luna. Compare representative tasks separately on each model before claiming a model-specific improvement. Preserve a recoverable copy before replacing or removing existing skill files.
+
+### Static Website Builder template checks
+
+Run the [complete check](skills/static-website-builder/scripts/check-all.mjs) from the repository root when maintaining the bundled starter.
+
+```bash
+node skills/static-website-builder/scripts/check-all.mjs
+```
+
+The **49 tests** include 27 template checks and 11 browser tests each in Chromium and WebKit. They cover local HTTP and `file://`, both locales, touch dismissal and focus, rotation, large text, Chinese composition events, delayed Markdown headings, sanitization, inline fallback, history and desktop navigation. A missing engine, failed test or skipped check makes the command fail.
+
+Use Node.js 22+ and npm. The runner prepares Playwright 1.61.1 in a temporary directory, caches matching browser binaries and removes the temporary directory afterward. To avoid downloads, add `--no-install` from a directory with `playwright` or `@playwright/test` and both browsers already installed. With those dependencies, `node skills/static-website-builder/scripts/check-mobile.mjs` runs just the browser tests.
+
+The tests exercise the starter. Follow the [phone checklist](skills/static-website-builder/references/verification.md#phone-checks) on the actual site for the supported Safari and Chrome versions, the phone keyboard, VoiceOver and TalkBack. Report emulation, simulators and physical devices separately.
 
 ### Web Design Engineer pre-push check
 

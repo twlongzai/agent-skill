@@ -19,7 +19,7 @@ Jump to [working order](#working-order), [folder structure](#recommended-folder-
    - `vendor/prismjs/prism-nearloop.min.js` or an equivalent local syntax-highlighting plugin when pages contain code blocks that should colorize keywords, variables, strings, numbers, comments, or punctuation.
    - For multilingual sites, keep all shared UI strings, page metadata, support-file labels, and search indexes grouped by locale in `site-components.js`.
    - In the sidebar, render the current page's section links before the full site page list.
-   - Split the current-page sections and full site page list into two independently scrolling accordion panels.
+   - Use two accordion panels. Let them scroll independently where space permits and [scroll together](mobile-reading.md#fit-the-available-height) when height is limited.
    - For multilingual sites, render the language switcher after the full site page list, visually below the `SITE PAGES` sidebar panel.
    - Keep the top bar fixed to the viewport top while the page scrolls. The menu toggle and current page title must remain visible on desktop and mobile. Offset the content and anchor scroll padding by the top-bar height so headings are not hidden under the fixed bar.
    - Keep each sidebar panel heading sticky while its panel body scrolls.
@@ -27,7 +27,7 @@ Jump to [working order](#working-order), [folder structure](#recommended-folder-
    - In the homepage file index, render only `Page` entries and `Markdown` support files.
    - Keep the whole-site search index inline in `site-components.js` so search works from `file://` without `fetch()`, servers, CDNs, or build tooling.
 5. Keep content pages lean. They should contain metadata, shared component mounts, and the page's article content only.
-6. Verify the result in a browser at desktop and mobile widths. Check the console, navigation links, sidebar toggle, previous/next flow, search, and text overflow.
+6. Verify the result in a browser at desktop and mobile widths. Check the console, navigation links, sidebar toggle, previous/next flow, search, and text overflow. For phones, [check the reading flow](verification.md#phone-checks) in portrait and landscape.
 
 ## Recommended Folder Shape
 

@@ -67,25 +67,47 @@ a {
   position: fixed;
   inset: 0 auto 0 0;
   z-index: 40;
+  display: flex;
+  flex-direction: column;
   width: var(--sidebar-width);
+  overflow-wrap: anywhere;
   border-right: 1px solid var(--line);
   background: var(--sidebar-bg);
-  transition: transform 180ms ease, visibility 180ms ease;
+  transition: transform 180ms ease, visibility 0s linear 180ms;
+}
+
+/* Make the close button focusable as soon as the drawer opens. */
+html.sidebar-visible .layout-sidebar { transition-delay: 0s; }
+
+.sidebar-header {
+  display: flex;
+  flex: none;
+  max-height: max(80px, 35%);
+  gap: 12px;
+  padding: 22px 18px 14px;
+}
+
+.sidebar-backdrop {
+  display: none;
 }
 
 .sidebar-scroll {
-  height: 100%;
+  flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   gap: 14px;
-  overflow: hidden;
-  padding: 22px 18px 24px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 18px 24px;
+  padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
 }
 
 .sidebar-brand {
   display: grid;
   gap: 2px;
-  flex: 0 0 auto;
+  min-width: 0;
+  overflow-y: auto;
   margin: 0;
   color: var(--text);
   text-decoration: none;
@@ -102,6 +124,11 @@ a {
 .sidebar-brand span:last-child {
   font-size: 1.2rem;
   font-weight: 750;
+}
+
+.layout-sidebar :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
 }
 
 .language-switcher {
@@ -164,6 +191,7 @@ a {
 
 .site-search-input {
   width: 100%;
+  min-width: 0;
   min-height: 40px;
   border: 1px solid var(--line);
   border-radius: 6px;
@@ -229,12 +257,13 @@ a {
   flex: 1 1 auto;
   flex-direction: column;
   gap: 12px;
-  min-height: 0;
+  /* Preserve room for a heading and at least one link when results grow. */
+  min-height: min-content;
 }
 
 .sidebar-panel {
   display: flex;
-  min-height: 0;
+  min-height: 7rem;
   flex: 1 1 0;
   flex-direction: column;
   border: 1px solid var(--line);
@@ -252,6 +281,7 @@ a {
 
 .sidebar-panel-heading {
   position: sticky;
+  flex: none;
   top: 0;
   z-index: 1;
   display: flex;
@@ -329,6 +359,8 @@ a {
 
 .page-wrapper {
   min-height: 100vh;
+  min-height: 100svh;
+  overflow-wrap: anywhere;
   margin-left: var(--sidebar-width);
   padding-top: var(--topbar-height);
   transition: margin-left 180ms ease;
@@ -352,6 +384,7 @@ a {
   transition: left 180ms ease;
 }
 
+.sidebar-close,
 .sidebar-toggle {
   display: inline-grid;
   width: 36px;
@@ -364,8 +397,12 @@ a {
   cursor: pointer;
 }
 
+.sidebar-close { display: none; }
+
 .sidebar-toggle:hover,
-.sidebar-toggle:focus-visible {
+.sidebar-toggle:focus-visible,
+.sidebar-close:hover,
+.sidebar-close:focus-visible {
   border-color: var(--line);
   background: var(--sidebar-active);
   color: var(--text);
@@ -780,19 +817,21 @@ ol {
 
 html.sidebar-hidden .layout-sidebar {
   visibility: hidden;
+  pointer-events: none;
   transform: translateX(-100%);
 }
 
 html.sidebar-hidden .page-wrapper { margin-left: 0; }
 html.sidebar-hidden .menu-bar { left: 0; }
 
-@media (max-width: 900px) {
+@media (max-width: 900px), (any-pointer: coarse) {
   .sidebar-toggle,
   .sidebar-panel-heading,
   .site-search-input,
   .site-nav a,
   .language-switcher a,
   .sidebar-brand,
+  .reading-list a,
   .site-search-result {
     min-height: 44px;
   }
@@ -800,12 +839,46 @@ html.sidebar-hidden .menu-bar { left: 0; }
   .sidebar-toggle { width: 44px; height: 44px; }
 
   .site-nav a,
+  .reading-list a,
   .language-switcher a {
     display: flex;
     align-items: center;
   }
+}
+
+@media (max-width: 900px) {
+  html.sidebar-visible,
+  html.sidebar-visible body {
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+
+  html.sidebar-visible .sidebar-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 35;
+    background: rgb(15 23 42 / 38%);
+    touch-action: pinch-zoom;
+  }
+
+  .sidebar-header {
+    padding: 4px 18px 12px;
+  }
+
+  .sidebar-close {
+    display: inline-grid;
+    flex: none;
+    width: 44px;
+    height: 44px;
+    font: 28px/1 sans-serif;
+    color: var(--text);
+    border-color: var(--line);
+    background: var(--panel);
+  }
 
   .layout-sidebar {
+    width: min(var(--sidebar-width), 100%);
     visibility: hidden;
     transform: translateX(-100%);
   }
@@ -837,6 +910,20 @@ html.sidebar-hidden .menu-bar { left: 0; }
   .page-nav { grid-template-columns: 1fr; }
   .page-nav-link.next { text-align: left; }
   .page-nav-home { min-width: 0; }
+}
+
+/* Use one scroll area when there is too little height for independent lists. */
+@media (max-height: 40em) {
+  .sidebar-nav-panels,
+  .sidebar-panel,
+  .sidebar-panel-body {
+    flex: none;
+    min-height: 0;
+  }
+
+  .sidebar-panel-body { overflow: visible; }
+  .sidebar-panel-heading { position: static; }
+  .site-search-results { max-height: none; overflow: visible; }
 }
 
 @media (max-width: 520px) {

@@ -20,6 +20,7 @@
         languageLabel: "Language",
         toggleAriaLabel: "Hide or show menu",
         toggleHiddenText: "Toggle menu",
+        closeMenu: "Close menu",
         pagerLabel: "Previous and next pages",
         previous: "Previous",
         next: "Next",
@@ -130,6 +131,7 @@
         languageLabel: "語系",
         toggleAriaLabel: "隱藏或顯示選單",
         toggleHiddenText: "切換選單",
+        closeMenu: "關閉選單",
         pagerLabel: "上一頁與下一頁",
         previous: "上一頁",
         next: "下一頁",
@@ -412,6 +414,11 @@
       attributes: { id: "site-sidebar", "aria-label": strings.sidebarLabel },
     });
     const scroll = createElement("div", { className: "sidebar-scroll" });
+    const close = createElement("button", {
+      className: "sidebar-close",
+      text: "×",
+      attributes: { type: "button", "aria-label": strings.closeMenu },
+    });
     const brand = createElement("a", {
       className: "sidebar-brand",
       attributes: { href: "index.html" },
@@ -447,9 +454,13 @@
       createSidebarPanel("site-page-list", strings.sitePages, siteNav),
     ]);
 
-    scroll.append(brand, renderSearch(strings), panels, renderLanguageSwitcher(activePage, activeLocale, strings));
-    aside.appendChild(scroll);
-    mount.replaceChildren(aside);
+    scroll.append(renderSearch(strings), panels, renderLanguageSwitcher(activePage, activeLocale, strings));
+    aside.append(createElement("div", { className: "sidebar-header" }, [close, brand]), scroll);
+    const backdrop = createElement("div", {
+      className: "sidebar-backdrop",
+      attributes: { "aria-hidden": "true" },
+    });
+    mount.replaceChildren(backdrop, aside);
     return aside;
   }
 
@@ -760,8 +771,27 @@
   }
 
   function renderMarkdownPages(data) {
-    document.querySelectorAll("[data-markdown-page]").forEach((container) => {
-      renderMarkdownPage(container, data.strings);
+    const pages = Array.from(document.querySelectorAll("[data-markdown-page]"));
+    if (!pages.length) return;
+
+    // The browser can finish its fragment lookup while the article is still loading.
+    // Leave history restoration, subsequent navigation and the reader's own scroll alone.
+    const navigation = performance.getEntriesByType("navigation")[0];
+    let interrupted = navigation?.type === "back_forward" || window.scrollY !== 0;
+    const interrupt = () => { interrupted = true; };
+    const events = ["scroll", "wheel", "touchmove", "pagehide", "popstate"];
+    events.forEach((event) => window.addEventListener(event, interrupt, { passive: true }));
+    Promise.all(pages.map((page) => renderMarkdownPage(page, data.strings))).then(() => {
+      events.forEach((event) => window.removeEventListener(event, interrupt));
+      if (interrupted || window.scrollY !== 0 || !location.hash) return;
+      let id;
+      try {
+        id = decodeURIComponent(location.hash.slice(1));
+      } catch {
+        return; // An invalid URL fragment must not replace a successfully rendered article.
+      }
+      const target = document.getElementById(id);
+      if (target && pages.some((page) => page.contains(target))) target.scrollIntoView();
     });
   }
 
@@ -830,13 +860,13 @@
     matches.forEach((entry) => {
       const result = createElement("a", {
         className: "site-search-result",
-        attributes: { href: entry.href, role: "listitem" },
+        attributes: { href: entry.href },
       }, [
         createElement("strong", { text: entry.title }),
         createElement("span", { text: entry.section }),
         createElement("small", { text: excerpt(entry.text, query) }),
       ]);
-      mount.appendChild(result);
+      mount.appendChild(createElement("div", { attributes: { role: "listitem" } }, [result]));
     });
   }
 
@@ -844,13 +874,14 @@
     const isVisible = value === "visible";
 
     if (!isVisible && sidebar.contains(document.activeElement)) {
-      toggle.focus();
+      toggle.focus({ preventScroll: true });
     }
 
     root.classList.toggle("sidebar-visible", isVisible);
     root.classList.toggle("sidebar-hidden", !isVisible);
     toggle.setAttribute("aria-expanded", String(isVisible));
     sidebar.setAttribute("aria-hidden", String(!isVisible));
+    sidebar.inert = !isVisible;
 
     sidebar.querySelectorAll("a, button, input").forEach((control) => {
       control.tabIndex = isVisible ? 0 : -1;
@@ -870,29 +901,77 @@
       return;
     }
 
-    applySidebarState(sidebar, toggle, defaultSidebarState());
+    const close = sidebar.querySelector(".sidebar-close");
+    const backdrop = sidebar.parentElement.querySelector(".sidebar-backdrop");
+    const background = document.querySelectorAll(".page-wrapper, .skip-link");
+    const viewport = window.visualViewport;
+
+    // The on-screen keyboard may shrink only the visual viewport. Don't counteract pinch zoom.
+    function fitDrawer() {
+      const fit = viewport && viewport.scale === 1 && sidebar.hasAttribute("aria-modal");
+      sidebar.style.height = fit ? `${viewport.height}px` : "";
+      sidebar.style.top = fit ? `${viewport.offsetTop}px` : "";
+    }
+
+    function setState(value) {
+      const modal = !desktopQuery.matches && value === "visible";
+      const wasModal = sidebar.hasAttribute("aria-modal");
+      background.forEach((element) => { element.inert = modal; });
+      if (modal) {
+        sidebar.setAttribute("role", "dialog");
+        sidebar.setAttribute("aria-modal", "true");
+        viewport?.addEventListener("resize", fitDrawer);
+        viewport?.addEventListener("scroll", fitDrawer);
+      } else {
+        sidebar.removeAttribute("role");
+        sidebar.removeAttribute("aria-modal");
+        viewport?.removeEventListener("resize", fitDrawer);
+        viewport?.removeEventListener("scroll", fitDrawer);
+      }
+      applySidebarState(sidebar, toggle, value);
+      fitDrawer();
+      if (modal) {
+        close.focus({ preventScroll: true });
+      } else if (wasModal && (value === "hidden" || document.activeElement === close)) {
+        toggle.focus({ preventScroll: true });
+      }
+    }
+
+    setState(defaultSidebarState());
 
     toggle.addEventListener("click", () => {
       const isVisible = root.classList.contains("sidebar-visible");
       const nextState = isVisible ? "hidden" : "visible";
-      applySidebarState(sidebar, toggle, nextState);
-      storePreference(nextState);
+      setState(nextState);
+      if (desktopQuery.matches) storePreference(nextState);
     });
 
+    close.addEventListener("click", () => setState("hidden"));
+    backdrop.addEventListener("click", () => setState("hidden"));
     sidebar.addEventListener("click", (event) => {
       if (!desktopQuery.matches && event.target.closest("a")) {
-        applySidebarState(sidebar, toggle, "hidden");
+        setState("hidden");
       }
     });
 
     document.addEventListener("keydown", (event) => {
-      if (event.key === "Escape" && !desktopQuery.matches) {
-        applySidebarState(sidebar, toggle, "hidden");
+      if (!sidebar.hasAttribute("aria-modal") || event.isComposing) return;
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setState("hidden");
+      } else if (event.key === "Tab") {
+        const controls = Array.from(sidebar.querySelectorAll("button, a[href], input"))
+          .filter((control) => control.getClientRects().length && !control.disabled);
+        const last = controls[controls.length - 1];
+        if (document.activeElement === (event.shiftKey ? close : last)) {
+          event.preventDefault();
+          (event.shiftKey ? last : close).focus();
+        }
       }
     });
 
     desktopQuery.addEventListener("change", () => {
-      applySidebarState(sidebar, toggle, defaultSidebarState());
+      setState(defaultSidebarState());
     });
   }
 
@@ -931,10 +1010,21 @@
       return;
     }
 
-    results.hidden = true;
-    input.addEventListener("input", () => {
+    let composing = false;
+    let previous = "";
+    function publish(event) {
+      if (composing || event.isComposing || previous === input.value) return;
+      previous = input.value;
       renderSearchResults(results, input.value, data.searchIndex, data.strings);
+    }
+    results.hidden = true;
+    input.addEventListener("compositionstart", () => { composing = true; });
+    input.addEventListener("compositionend", (event) => {
+      composing = false;
+      publish(event);
     });
+    input.addEventListener("input", publish);
+    window.addEventListener("pageshow", publish);
   }
 
   function init() {
