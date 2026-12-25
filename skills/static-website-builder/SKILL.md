@@ -1,6 +1,6 @@
 ---
 name: static-website-builder
-description: "Builds and maintains text-first static websites for docs, tutorials, knowledge bases and serialized writing. Handles reading order, local Markdown, search and language switching. Excludes prose-only edits and interactive app design."
+description: "Builds and maintains text-first static websites for docs, tutorials, knowledge bases and serialized writing. Handles reading order, local Markdown, search, language switching and mobile reading on iPhone Safari and Android Chrome. Excludes prose-only edits and interactive app design."
 ---
 
 # Static Website Builder
@@ -8,6 +8,8 @@ description: "Builds and maintains text-first static websites for docs, tutorial
 Identify the source of truth, affected pages, reading order, locales and how readers open the site. Inspect nearby HTML, styles and shared components. Keep the existing generator, framework and design system. For a new site, default to HTML, CSS and JavaScript with local dependencies. Introduce build tools, frameworks or CDNs only when already used or requested.
 
 For advice or review alone, return the affected paths, proposed changes and a way to verify them. Leave files untouched.
+
+Choose by what readers do. A handbook with search, chapter links and a language switch fits this skill. For a calculator or data-entry workflow, use `web-design-engineer` when available, even on static hosting. For a mixed site, keep the reading structure here and use that skill for the interactive tool. Treat installing a PWA or reopening a hosted site offline as separate requirements from opening local files.
 
 ## Follow the change through the site
 
@@ -17,6 +19,7 @@ For a local fix, edit the source and follow its dependencies. For example, when 
 | --- | --- |
 | New site or shared structure | Use [site authoring](references/site-authoring.md) to plan routes and share navigation. Adapt the [starter](assets/static-site-template/) only if no structure exists. Keep vendor licences and only the requested locales. |
 | Layout or controls | Apply [layout and accessibility](references/layout-principles.md) to the affected elements. Keep chapters or sections easy to follow, body text at least 16px and mobile targets at least 44px. |
+| Mobile reading or navigation | Follow [mobile reading](references/mobile-reading.md) for short screens, touch, search during text composition, delayed section links and returning to a chapter. |
 | Markdown or syntax highlighting | Follow [Markdown pages](references/markdown-pages.md). In the template, run `node scripts/sync-markdown.cjs <shell.html> <source.md>` from this skill directory to regenerate safe inline JSON. Rerun with `--check`. Sanitize rendered HTML with DOMPurify before insertion. |
 | Language routing | Follow [multilingual sites](references/multilingual-sites.md). Localize content and controls. Switch by page ID, falling back to the destination locale's homepage if needed. |
 
@@ -29,3 +32,5 @@ Choose [checks](references/verification.md) for the actual opening mode. In the 
 Check the changed page and relevant project tests. For new sites or shared changes, follow affected routes, inspect each distinct shell at desktop and mobile widths, and exercise navigation, focus and relevant failure paths. Run `scripts/check-template.cjs` only on trusted copies of the bundled template. It executes site code.
 
 Fix regressions and rerun affected checks. Deliver the site or requested review with tested routes, results and any remaining blocker. If a browser or dependency is unavailable, state which behavior still needs verification. Static checks alone cannot establish rendering or sanitization.
+
+When maintaining the bundled starter, run [the full template checks](references/verification.md#bundled-template-tests). Verify the consuming site's own paths separately. Distinguish emulated browsers, simulators and physical phones in results.

@@ -9,6 +9,7 @@ Choose checks by the changed behavior and the reader's actual opening mode. The 
 | Shared assets or navigation | All affected page links and metadata, plus representative HTML/Markdown/home shells at desktop and mobile; exercise affected shared components. |
 | New site or architecture | All page routes and each distinct shell in a browser; desktop/mobile, navigation, search, intended opening modes and applicable repository checks. |
 | Markdown or localization | Select the relevant Markdown/library/fallback/source or language-routing checks below. |
+| Mobile reading or navigation | Select [phone checks](#phone-checks) for the affected route and a neighboring working path. |
 
 Run relevant repository checks when defined. A targeted edit does not require adding a server, build system, search, another locale, or a new architecture to satisfy an unrelated checklist item. When file opening is a requirement, verify `file://`; otherwise use the project's actual preview/hosted mode.
 
@@ -17,6 +18,32 @@ Run relevant repository checks when defined. A targeted edit does not require ad
 Report the implemented result, concrete checks actually run and their results, then any failed or unverified checks with a reason and practical next step. Syntax/link checks support only those claims, never a browser, responsive or sanitizer claim. Treat newly introduced console errors/warnings and broken relevant paths as failures; identify existing unrelated diagnostics rather than claiming the whole console is clean.
 
 If browser tools, a required dependency or the normal preview are unavailable, use available static/runtime checks, record the missing verification, and stop that validation branch. If a relevant check fails, fix within the authorized scope and rerun it. If blocked by permissions, missing source or an external service, preserve completed work and state the specific blocker; do not retry unchanged conditions indefinitely or claim the blocked behavior passed.
+
+## Phone checks
+
+Use the [mobile reading guide](mobile-reading.md) to diagnose failures. Reproduce the task in both iPhone Safari and Android Chrome when verifying support for both platforms.
+
+| Exercise | Expected result |
+| --- | --- |
+| Open the menu halfway down a chapter. Tap the original button position. Try the close button, backdrop and Escape on separate openings. | No accidental trip home. While open, the drawer holds focus and the background stays still. Dismissal restores focus and reading position. |
+| Rotate with results open, expand and retract the address bar, enlarge text to 200% and zoom. Try short landscape and wide touch layouts. | All links, language options and controls remain reachable. Measure the real hit areas. No heading hides behind the top bar. |
+| Search for `程式碼` using a Chinese keyboard. Choose a candidate, cancel another composition, paste and clear. | No interim empty message or duplicate update. Results remain reachable above the keyboard or by scrolling. |
+| Delay the Markdown response and follow a cross-page search result. Repeat after scrolling away during loading. Try Back and Forward. | The first visit shows the requested heading. Late rendering respects a newer reading position. History navigation preserves the intended chapter. |
+| Navigate with VoiceOver on iPhone and TalkBack on Android. Check dark mode, reduced motion and focus visibility. | The drawer, close button and result links have meaningful localized names. Hidden links stay out of navigation. |
+
+Record the route, opening mode, OS and browser versions, orientation, input method, expected result and observed result. Distinguish desktop resizing, touch emulation, simulator or emulator runs and physical phones. [Playwright WebKit](https://playwright.dev/docs/browsers#webkit) is a separate build from Safari. Mark unavailable targets unverified.
+
+## Bundled template tests
+
+From the skill directory, use Node.js 22+ and a trusted copy of the bundled starter. The checks execute its JavaScript.
+
+```sh
+node scripts/check-all.mjs
+```
+
+The full run includes `check-template.cjs` and Playwright tests in Chromium and WebKit. It prepares Playwright 1.61.1 in a temporary directory and installs matching browsers as needed. Confirm both engines ran and no tests failed or were skipped.
+
+To avoid downloads, run `node scripts/check-all.mjs --no-install` with `playwright` or `@playwright/test` available from the working directory and matching browser binaries installed. Use the script's absolute path if running from another directory. For browser tests alone, run `node scripts/check-mobile.mjs` with the same prerequisites. These exercise the bundled site over local HTTP and `file://`. Run the consuming project's own checks against its actual pages.
 
 ## Full Check Catalog
 
@@ -33,7 +60,7 @@ For each selected check, verify the site in the way a reader will actually open 
 - Confirm the `LANGUAGE` block appears below the `SITE PAGES` sidebar block.
 - Confirm sidebar current-page state, page section links, and sidebar hide/show behavior.
 - Scroll long pages on desktop and mobile and confirm the top bar stays fixed, with the menu toggle and page title visible.
-- Confirm sidebar section and page-list panels scroll independently, collapse/expand by accordion buttons, and keep headings visible.
+- Confirm both accordion buttons collapse and expand their panels. Check independent scrolling with visible headings where space permits and whole-sidebar scrolling when height is limited.
 - Collapse the current-page section panel and confirm the site-page panel moves up immediately, with no empty section block left behind.
 - Confirm whole-site search returns results from the inline index when opened from `file://`.
 - Confirm rendered Markdown pages load local `vendor/marked.umd.js` and `vendor/purify.min.js`, render headings, lists, links, tables, and code fences, and show a clear error if a Markdown source cannot be loaded.

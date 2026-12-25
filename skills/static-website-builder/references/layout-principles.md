@@ -36,11 +36,10 @@ Use a two-level navigation model:
 Expected behavior:
 
 - Desktop: fixed left sidebar plus fixed top bar.
-- Mobile: hidden sidebar drawer opened from a top-bar menu button.
+- On narrow screens, open a [modal drawer](mobile-reading.md#open-and-dismiss-the-menu) from a top-bar button. Provide a visible close button and support backdrop dismissal.
 - The top bar stays fixed to the viewport top while the page scrolls, so the menu button and current page title remain visible. Offset page content and anchor scroll padding by the top-bar height so headings are not covered.
 - Sidebar order: current-page section links first, then the full site page list, then the language switcher for multilingual sites.
-- Current-page sections and site pages are separate accordion panels with independent scroll bodies.
-- Sidebar panel headings stay visible as sticky controls while their own panel bodies scroll.
+- Give current-page sections and site pages separate accordion panels. When height permits, scroll each body independently with its heading fixed above it. If space runs short in landscape or with enlarged text, let the sidebar contents scroll together so both sets of links remain reachable.
 - Collapsing a sidebar panel removes that panel body's scroll region from layout. The collapsed panel should be heading-only, and the next panel should move up without a retained blank section.
 - Whole-site search is client-side and powered by inline `searchIndex` data in `site-components.js`.
 - All pages: previous/next pager at the bottom.
@@ -206,7 +205,7 @@ Markdown-rendered pages use the same shell and add the parser, sanitizer, and a 
 - Update `aria-expanded` on the sidebar toggle and `aria-hidden` on the sidebar.
 - Ensure keyboard focus is visible.
 - Style hover, `:focus-visible`, active and disabled states wherever the controls support them.
-- Remove hidden drawer controls from the Tab order when the mobile drawer is closed; restore them on opening. Return focus to the toggle if closing while focus is inside the drawer.
+- Keep closed drawer controls out of the Tab order. Restore them on opening and focus the close button. On dismissal, restore the reading position and return focus to the toggle. When navigating, follow the selected link.
 
 ## Verification
 

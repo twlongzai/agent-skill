@@ -2,12 +2,13 @@
   window.Prism = window.Prism || {};
   window.Prism.manual = true;
 
-  try {
-    const desktop = window.matchMedia("(min-width: 901px)").matches;
-    const stored = localStorage.getItem("static-site-sidebar");
-    const state = desktop && stored !== "hidden" ? "sidebar-visible" : "sidebar-hidden";
-    document.documentElement.classList.add(state);
-  } catch (error) {
-    document.documentElement.classList.add("sidebar-visible");
+  let visible = window.matchMedia("(min-width: 901px)").matches;
+  if (visible) {
+    try {
+      visible = localStorage.getItem("static-site-sidebar") !== "hidden";
+    } catch {
+      // Keep the desktop default when browser storage is blocked.
+    }
   }
+  document.documentElement.classList.add(visible ? "sidebar-visible" : "sidebar-hidden");
 })();

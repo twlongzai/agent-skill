@@ -26,6 +26,7 @@ Use Markdown for source prose when it improves editing speed or preserves suppli
 - Load `../vendor/marked.umd.js`, `../vendor/purify.min.js`, optional local syntax-highlighting plugins such as `../vendor/prismjs/prism-nearloop.min.js`, and then `../site-components.js` on Markdown shells.
 - Sanitize rendered Markdown with DOMPurify before inserting it into the page.
 - Add section anchors for generated Markdown headings in `site-components.js`. Match the slugified heading text or add explicit HTML headings in the Markdown when stable anchors matter.
+- Follow a search result to a [delayed Markdown heading](mobile-reading.md#reach-the-intended-chapter). Verify its position below the fixed header once the source arrives, including when loading falls back to inline text.
 - Preserve code fences, commands, API names, frontmatter-like examples, and literal paths exactly.
 
 ## Safe Inline Source Contract
