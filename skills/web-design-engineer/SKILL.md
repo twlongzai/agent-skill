@@ -1,15 +1,15 @@
 ---
 name: web-design-engineer
-description: "Designs, builds and reviews web UI for pages, dashboards, React prototypes, HTML decks, charts and animations. Improves visual hierarchy, layout stability, keyboard access and page speed. Handles responsive web apps on iPhone Safari and Android Chrome, including touch, forms, API-driven states, recovery and cross-browser testing. Uses design tokens and verifies changes with desktop, tablet and phone screenshots. Excludes native-only and backend-only work, prose edits and static documentation structure alone."
+description: "Design, build or review interactive web apps, forms, calculators, dashboards, prototypes, charts, HTML decks, animations and general site UI. Use for interaction, validation, recovery, accessibility and responsive UI fixes. Excludes reading-only handbook and documentation layout, chapter navigation, document search, prose edits, backend-only and native-only work."
 ---
 
 # Web Design Engineer
 
-Choose by what the user needs to do, before loading references.
+Choose by the task before opening any other skill or reference.
 
-- Use this skill alone for an isolated UI fix or standalone tool such as a calculator, quiz or data-entry form, even on static hosting. A mobile layout, single HTML file or offline delivery alone does not require both skills.
-- For Markdown chapters, navigation, language links or handbook search alone, use `static-website-builder` when available and skip this skill's references. This includes search submitted by button or keyboard.
-- When a reading site also needs a tool, read both available skills before editing. Leave the reading structure, search and local delivery to `static-website-builder`. Handle the tool, validation and recovery here. Verify the path from a chapter through the interaction and back.
+- **Reading and finding content** — For a handbook, tutorial or documentation site, use `static-website-builder` alone when available and stop here. This includes visual fixes to headings, tables, mobile overflow, navigation and document search, even when search uses a submit button.
+- **Apps and general web UI** — Use this skill alone for standalone tools, forms, dashboards and UI fixes outside reading sites. A calculator or quiz is still a tool when delivered as one offline HTML file.
+- **Reading site with a separate interaction** — When the task covers both chapters and a tool such as a calculator, read both available skills once. Leave the reading structure, search and local delivery to `static-website-builder`. Handle the tool, validation and recovery here. Verify the path from a chapter through the interaction and back.
 - Skip both web skills for data extraction or prose edits alone.
 
 Before editing, use a separate command to read each required `SKILL.md` in full. Keep skill and reference reads separate from environment checks, including Playwright discovery. Reuse successful reads. If a combined command fails, repeat the read alone and check its exit status.

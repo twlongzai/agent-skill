@@ -1,4 +1,4 @@
 interface:
   display_name: "Static Website Builder"
-  short_description: "Static reading sites, mobile navigation and offline Markdown"
+  short_description: "Handbooks, docs, chapter navigation and mobile reading layout"
   default_prompt: "Use $static-website-builder to build an offline Markdown handbook with search, then inspect desktop, tablet and phone screenshots and fix layout issues."

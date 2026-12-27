@@ -41,6 +41,8 @@ The default runs one session at a time. With concurrent sessions, attempt number
 
 The prompts omit both names. The first seven attempts and twelve repeats have separate totals. All 19 must pass. A repeat never replaces an earlier result. The first 13 IDs keep their original order, including `repeat` for the second handbook. The six new IDs use the suffixes `_2` and `_3` for manual, simple and calculator.
 
+Use `--grouped` with a fresh output directory to stage the [task-specific folder layout](../docs/mobile-web-skills.md#give-codex-the-task-type-before-it-opens-a-skill) in each temporary project. The default uses flat paths. The report and case files record `grouped`. To isolate the path effect, keep the same checkout, CLI, model, prompts and project-rule setting. Each run starts 19 sessions. Compare `metrics.single_skill.first_choice`, `metrics.single_skill.exact_selection` and `metrics.extra`. A run can cover every required skill while also opening an unnecessary one.
+
 By default the runner adds no project guidance. To compare the [optional project rule](../docs/mobile-web-project-rules.md), run the same command with `--project-rules` and a new output directory. This starts another 19 sessions. The runner copies the example into each temporary project's `AGENTS.md`, verifies its presence in the initial context and marks the report and cases with `project_rules: true`. Keep these results separate from the default run. Both use the same prompts and scoring.
 
 ### Read the evidence

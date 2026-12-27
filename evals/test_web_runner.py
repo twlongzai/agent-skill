@@ -89,6 +89,66 @@ class RunnerTests(unittest.TestCase):
         readme = (runner.SKILLS.parent / "README.md").read_text(encoding="utf-8")
         self.assertIn(rule, readme)
 
+    def test_grouped_layout_keeps_one_catalog_entry_without_project_rules(self):
+        for duplicate in (False, True):
+            with self.subTest(duplicate=duplicate), TemporaryDirectory() as folder:
+                root = Path(folder).resolve()
+                work = root / "site"
+                work.mkdir()
+                base = root / ".agents/skills"
+                rows = [f"- `r1` = `{base}`"]
+                for name, group in runner.GROUPS.items():
+                    rows.append(f"- {name}: (file: r1/{group}/{name}/SKILL.md)")
+                if duplicate:
+                    rows.append(f"- {runner.STATIC}: (file: r1/{runner.STATIC}/SKILL.md)")
+                self.cli.return_value = json.dumps([{"content": [{"text": "\n".join(rows)}]}])
+                if duplicate:
+                    with self.assertRaisesRegex(ValueError, "unique staged"):
+                        runner.stage(root, work, [], grouped=True)
+                    continue
+                runner.stage(root, work, [], grouped=True)
+                self.assertFalse((root / "AGENTS.md").exists())
+                for name, group in runner.GROUPS.items():
+                    self.assertEqual((base / group / name / "SKILL.md").read_bytes(),
+                                     (runner.SKILLS / name / "SKILL.md").read_bytes())
+                    self.assertFalse((base / name).exists())
+
+    def test_grouped_personal_install_is_hidden_once_even_with_legacy_link(self):
+        base = self.home / "skills"
+        name = runner.STATIC
+        target = base / runner.GROUPS[name] / name / "SKILL.md"
+        target.parent.mkdir(parents=True)
+        target.touch()
+        legacy = base / name / "SKILL.md"
+        legacy.parent.mkdir()
+        with patch.object(Path, "home", return_value=self.home):
+            self.assertIn(str(target), runner.skill_overrides()[1])
+            legacy.symlink_to(target)
+            options = runner.skill_overrides()[1]
+            self.assertEqual(options.count(str(target)), 1)
+            self.assertNotIn(str(legacy), options)
+
+    def test_grouped_report_keeps_first_and_extra_reads_visible(self):
+        sys.argv.append("--grouped")
+
+        def run(tag, record, destination, options, bodies):
+            self.assertTrue(record["grouped"])
+            self.assertFalse(record["project_rules"])
+            skills = list(record["required"])
+            if tag == "manual":
+                skills.insert(0, runner.WEB)
+            reads = [dict(success=True, skills=[name], before_write=True) for name in skills]
+            record.update(activation_passed=True, artifact_ok=True, completed=True,
+                          reads=reads, commands=reads, first_write=3)
+
+        with patch.object(runner, "run_case", side_effect=run):
+            self.assertEqual(runner.main(), 0)
+        report = self.report()
+        self.assertTrue(report["grouped"])
+        self.assertEqual(report["metrics"]["extra"]["count"], 1)
+        self.assertFalse(report["cases"]["manual"]["metrics"]["first_choice"])
+        self.assertFalse(report["cases"]["manual"]["metrics"]["exact_selection"])
+
     def test_optional_rules_are_verified_in_the_initial_context(self):
         for mode in (False, True):
             with self.subTest(mode=mode), TemporaryDirectory() as folder:

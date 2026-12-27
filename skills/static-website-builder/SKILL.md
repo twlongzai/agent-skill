@@ -1,15 +1,15 @@
 ---
 name: static-website-builder
-description: "Builds and maintains text-first static websites for docs, tutorials, knowledge bases and serialized writing. Handles reading order, local Markdown, search, language switching and mobile reading on iPhone Safari and Android Chrome. Applies design tokens and checks rendered pages on desktop, tablet and phone. Excludes prose-only edits and interactive app design."
+description: "Build, fix or review reading sites, including HTML or Markdown handbooks, documentation, tutorials, knowledge bases and serialized writing. Use for chapter navigation, book search, language links, offline delivery and mobile reading layout, including tables, typography and overflow. Excludes standalone apps, calculators and prose-only edits."
 ---
 
 # Static Website Builder
 
-Choose by what readers do, before loading references.
+Choose by the task before opening any other skill or reference.
 
-- For Markdown chapters, navigation, language links or handbook search, use this skill alone. A search field with a submit button still belongs to the handbook.
-- For a standalone calculator, quiz, data-entry workflow or isolated UI fix, use `web-design-engineer` when available and skip this skill's references. A mobile layout, single HTML file or offline delivery alone does not require both skills.
-- When a reading site also needs a tool, handle the text, navigation, search and local delivery here. Read `web-design-engineer` once if available for the tool, validation and recovery. Otherwise follow the project's UI conventions. Test the path from a chapter to the tool and back.
+- **Reading and finding content** — Use this skill alone, including for a small layout fix in an existing handbook. Chapter links, drawers, language switches, search buttons and tables of facts all serve reading. Keep responsive design, visual review and overflow fixes here.
+- **A separate interaction** — A calculator, quiz or data-entry workflow embedded in the reading experience also needs `web-design-engineer` when available. Read it once for the tool, validation and recovery. Test the path from a chapter to the tool and back. Otherwise follow the project's UI conventions.
+- **Standalone tool or unrelated UI fix** — Use `web-design-engineer` when available and skip this skill's references. Static hosting, offline use and a single HTML file do not make a tool a reading site.
 - Skip both web skills for data extraction or prose edits alone.
 
 Before editing, use a separate command to read each required `SKILL.md` in full. Keep skill and reference reads separate from environment checks, including Playwright discovery. Reuse successful reads. If a combined command fails, repeat the read alone and check its exit status.

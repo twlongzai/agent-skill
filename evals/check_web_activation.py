@@ -24,6 +24,7 @@ SKILLS = Path(__file__).resolve().parents[1] / "skills"
 PROJECT_RULES = SKILLS.parent / "docs/mobile-web-project-rules.md"
 STATIC, WEB = "static-website-builder", "web-design-engineer"
 BOTH = (STATIC, WEB)
+GROUPS = {STATIC: "docs-handbooks-reading-layout", WEB: "interactive-apps-forms-dashboards"}
 RECIPES = {
     "rice.md": "# 白飯\n\n2 人份\n\n白米 180 克，水 240 毫升。\n\n洗米後加水煮熟。\n",
     "tea.md": "# 冷泡茶\n\n2 人份\n\n茶葉 10 克，水 600 毫升。\n\n放入茶葉，加水冷藏。\n",
@@ -61,9 +62,16 @@ def skill_overrides():
     config = config_file()
     home = config.parent
     settings = tomllib.loads(config.read_text(encoding="utf-8")) if config.exists() else {}
-    paths = [base / name / "SKILL.md" for name in BOTH
-             for base in (home / "skills", Path.home() / ".agents/skills")]
-    hidden = {str(path) for path in paths if path.is_file()}
+    # A legacy file link and its grouped target describe the same installation.
+    hidden = set()
+    for base in (home / "skills", Path.home() / ".agents/skills"):
+        for name in BOTH:
+            grouped = base / GROUPS[name] / name / "SKILL.md"
+            flat = base / name / "SKILL.md"
+            if grouped.is_file():
+                hidden.add(str(grouped))
+            if flat.is_file() and not (grouped.is_file() and flat.samefile(grouped)):
+                hidden.add(str(flat))
     if not hidden:
         return []
     rules = [r for r in settings.get("skills", {}).get("config", []) if r.get("path") not in hidden]
@@ -72,7 +80,7 @@ def skill_overrides():
     return ["-c", "skills.config=[" + ",".join(entries) + "]"]
 
 
-def stage(root, work, options, project_rules=False):
+def stage(root, work, options, project_rules=False, grouped=False):
     subprocess.run(["git", "init", "-q", str(root)], check=True)
     if project_rules:
         rule = PROJECT_RULES.read_text(encoding="utf-8").strip()
@@ -80,8 +88,9 @@ def stage(root, work, options, project_rules=False):
             raise ValueError("Missing project rules")
         (root / "AGENTS.md").write_text(rule + "\n", encoding="utf-8")
     folder = root / ".agents/skills"
-    for name in BOTH:
-        shutil.copytree(SKILLS / name, folder / name)
+    paths = {name: Path(GROUPS[name], name) if grouped else Path(name) for name in BOTH}
+    for name, path in paths.items():
+        shutil.copytree(SKILLS / name, folder / path)
     # A duplicate or missing catalog entry makes a negative control inconclusive.
     raw = subprocess.check_output(["codex", "debug", "prompt-input", *options, "test"],
                                   cwd=work, text=True, stderr=subprocess.PIPE, timeout=45)
@@ -93,7 +102,7 @@ def stage(root, work, options, project_rules=False):
                and Path(m[2]).resolve() == folder]
     for name in BOTH:
         rows = [line for line in lines if line.startswith(f"- {name}:")]
-        if len(rows) != 1 or not any(f"(file: {alias}/{name}/SKILL.md)" in rows[0]
+        if len(rows) != 1 or not any(f"(file: {alias}/{paths[name].as_posix()}/SKILL.md)" in rows[0]
                                       for alias in [*aliases, str(folder)]):
             raise ValueError(f"Cannot verify a unique staged catalog entry for {name}")
 
@@ -233,7 +242,7 @@ def run_case(tag, record, destination, options, bodies):
         root = Path(temp).resolve()
         work = root / "site"
         work.mkdir()
-        stage(root, work, options, record["project_rules"])
+        stage(root, work, options, record["project_rules"], record["grouped"])
         if record["case"] != "calculator":
             for filename, text in RECIPES.items():
                 (work / filename).write_text(text, encoding="utf-8")
@@ -271,11 +280,11 @@ def write_json(path, obj):
     path.write_text(json.dumps(obj, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
-def check(job, destination, options, bodies, project_rules=False):
+def check(job, destination, options, bodies, project_rules=False, grouped=False):
     tag, name, number = job
     required, request = CASES[name]
     record = dict(case=name, id=tag, attempt=number, started_at=now(), required=required,
-                  project_rules=project_rules, usage=None,
+                  project_rules=project_rules, grouped=grouped, usage=None,
                   prompt=request + (DELIVERY if required else ""), activation_passed=False,
                   artifact_ok=False, browser="not_run" if required else "not_applicable")
     if destination:
@@ -313,6 +322,8 @@ def main():
     parser.add_argument("--output-dir", type=Path, help="new directory for evidence and generated artifacts")
     parser.add_argument("--project-rules", action="store_true",
                         help="test the optional AGENTS.md example in each temporary project")
+    parser.add_argument("--grouped", action="store_true",
+                        help="use task-specific parent folders in the temporary skill catalog")
     jobs = list(attempts())
     parser.add_argument("--jobs", type=int, choices=range(1, len(jobs) + 1), default=1, help="concurrent sessions")
     args = parser.parse_args()
@@ -324,7 +335,7 @@ def main():
         write_json(args.output_dir / "config-before.json", before)
     options = []
     results = {}
-    report = {"project_rules": args.project_rules}
+    report = {"project_rules": args.project_rules, "grouped": args.grouped}
     try:
         if before["status"] not in ("ok", "missing"):
             raise ValueError("Invalid config")
@@ -342,7 +353,8 @@ def main():
         print("FAIL setup (check config, Codex CLI and skill files)", file=sys.stderr)
     else:
         with ThreadPoolExecutor(args.jobs) as pool:
-            records = pool.map(lambda job: check(job, args.output_dir, options, bodies, args.project_rules), jobs)
+            records = pool.map(lambda job: check(job, args.output_dir, options, bodies,
+                                                 args.project_rules, args.grouped), jobs)
             results = {r["id"]: r for r in records}
     after = snapshot(config)
     diff = changes(before, after)
@@ -357,6 +369,7 @@ def main():
     for label, counts in summary.items():
         print(f"Codex web activation ({label}): {counts['passed']}/{counts['total']}")
     print("Project rules:", "enabled" if args.project_rules else "off")
+    print("Skill paths:", "grouped" if args.grouped else "flat")
     for label in ("required_read", "before_write", "first_choice", "exact_selection", "extra", "repeated"):
         counts = metrics[label]
         print(f"{label}: {counts['count']}/{counts['total']}")
