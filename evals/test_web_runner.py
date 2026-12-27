@@ -1,6 +1,7 @@
 """Exercise the release runner without starting a model."""
 
 from contextlib import redirect_stderr, redirect_stdout
+from hashlib import sha256
 import io
 import json
 import os
@@ -88,6 +89,99 @@ class RunnerTests(unittest.TestCase):
         rule = runner.PROJECT_RULES.read_text(encoding="utf-8").strip()
         readme = (runner.SKILLS.parent / "README.md").read_text(encoding="utf-8")
         self.assertIn(rule, readme)
+
+    def test_installed_runs_use_personal_files_in_real_git_and_non_git_directories(self):
+        self.enterContext(patch.object(Path, "home", return_value=self.home))
+        self.enterContext(patch.object(runner, "skill_overrides", side_effect=AssertionError))
+        base = self.home / "skills"
+        rows = [f"- `r1` = `{base}`"]
+        expected = {}
+        for name in runner.BOTH:
+            package = base / name if name == runner.STATIC else base / runner.GROUPS[name] / name
+            (package / "references").mkdir(parents=True)
+            (package / "references" / "example.md").write_text(name + " guide", encoding="utf-8")
+            entry = package / "SKILL.md"
+            expected[name] = name + " installed"
+            entry.write_text(expected[name], encoding="utf-8")
+            rows.append(f"- {name}: (file: r1/{entry.relative_to(base).as_posix()})")
+            if name == runner.WEB:
+                (base / name).mkdir()
+                (base / name / "SKILL.md").symlink_to(entry)
+        self.config.write_text('model = "test"\n', encoding="utf-8")
+        original = self.config.stat().st_mtime_ns
+
+        def catalog(command, **kwargs):
+            if command == ["codex", "--version"]:
+                return "test"
+            self.assertEqual(command, ["codex", "debug", "prompt-input", "test"])
+            return json.dumps([{"content": [{"text": "\n".join(rows)}]}])
+
+        self.cli.side_effect = catalog
+        for kind, code in [("git", 0), ("non-git", 128)]:
+            self.out = self.home / kind
+            sys.argv[1:] = ["--installed", kind, "--output-dir", str(self.out)]
+
+            def execute(options, prompt, required, bodies, output, guides):
+                root = output.parent.parent
+                self.assertEqual((root / ".git").is_dir(), kind == "git")
+                self.assertFalse((root / ".agents").exists() or (root / "AGENTS.md").exists())
+                self.assertEqual(options, [] if kind == "git" else ["--skip-git-repo-check"])
+                self.assertFalse(any(n in prompt for n in runner.BOTH))
+                self.assertEqual(bodies, expected)
+                self.assertEqual(guides, {f"{n}/references/example.md": n + " guide" for n in runner.BOTH})
+                output.write_text("<main></main>" if required else
+                                  '[{"title":"白飯","servings":2},{"title":"冷泡茶","servings":2}]',
+                                  encoding="utf-8")
+                return dict(activation_passed=True)
+
+            with patch.object(runner, "execute", side_effect=execute):
+                self.assertEqual(runner.main(), 0)
+            report = self.report()
+            self.assertEqual(report["installed"], kind)
+            self.assertFalse(report["config"]["duplicate_override"])
+            self.assertEqual(report["skill_sha256"], {n: sha256(t.encode()).hexdigest() for n, t in expected.items()})
+            self.assertEqual(len(report["cases"]), 19)
+            for row in report["cases"].values():
+                self.assertEqual(row["installed"], kind)
+                self.assertEqual(row["git_probe_exit"], code)
+                self.assertTrue(row["catalog_verified"])
+            self.assertNotIn(str(base), json.dumps(report))
+            self.assertEqual(self.config.stat().st_mtime_ns, original)
+            self.assertEqual(self.config.read_text(encoding="utf-8"), 'model = "test"\n')
+
+    def test_installed_rejects_staging_options_before_creating_output(self):
+        for arg in ("--grouped", "--project-rules"):
+            sys.argv[1:] = ["--installed", "git", arg, "--output-dir", str(self.out)]
+            with self.assertRaises(SystemExit):
+                runner.main()
+            self.assertFalse(self.out.exists())
+            self.cli.assert_not_called()
+
+    def test_non_git_workspace_rejects_an_enclosing_repository(self):
+        subprocess.run(["git", "init", "-q", str(self.home)], check=True)
+        root = self.home / "scratch"
+        work = root / "site"
+        work.mkdir(parents=True)
+        with self.assertRaisesRegex(ValueError, "outside any Git"):
+            runner.verify_workspace(root, work, "non-git")
+
+    def test_installed_rejects_distinct_copies_and_wrong_catalog_roots(self):
+        self.enterContext(patch.object(Path, "home", return_value=self.home))
+        base = self.home / "skills"
+        for name in runner.BOTH:
+            (base / name).mkdir(parents=True)
+            (base / name / "SKILL.md").write_text("same content", encoding="utf-8")
+        packages = runner.installed_packages()
+        other = base / runner.GROUPS[runner.STATIC] / runner.STATIC
+        other.mkdir(parents=True)
+        (other / "SKILL.md").write_text("same content", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "one installed copy"):
+            runner.installed_packages()
+        rows = [f"- {runner.STATIC}: (file: {other}/SKILL.md)",
+                f"- {runner.WEB}: (file: {base}/{runner.WEB}/SKILL.md)"]
+        self.cli.return_value = json.dumps([{"content": [{"text": "\n".join(rows)}]}])
+        with self.assertRaisesRegex(ValueError, "Unexpected catalog entry"):
+            runner.verify_catalog(self.home, [], packages)
 
     def test_grouped_layout_keeps_one_catalog_entry_without_project_rules(self):
         for duplicate in (False, True):

@@ -45,6 +45,21 @@ Use `--grouped` with a fresh output directory to stage the [task-specific folder
 
 By default the runner adds no project guidance. To compare the [optional project rule](../docs/mobile-web-project-rules.md), run the same command with `--project-rules` and a new output directory. This starts another 19 sessions. The runner copies the example into each temporary project's `AGENTS.md`, verifies its presence in the initial context and marks the report and cases with `project_rules: true`. Keep these results separate from the default run. Both use the same prompts and scoring.
 
+### Compare installed skills inside and outside Git
+
+Make sure the system temporary directory is outside any Git repository. The two commands below run the same 19 prompts twice in 38 fresh sessions. Choose new output directories for each run.
+
+```sh
+python3 evals/check_web_activation.py --installed git --output-dir /tmp/web-installed-git
+python3 evals/check_web_activation.py --installed non-git --output-dir /tmp/web-installed-non-git
+```
+
+Each attempt uses the personal installation directly. The runner checks for one catalog entry per skill and matches it to the installed file, including grouped installations with compatibility links. These modes omit project rules, staged copies and configuration overrides. Use neither `--grouped` nor `--project-rules` with `--installed`.
+
+Check `installed`, `catalog_verified` and `git_probe_exit` in each case. The runner verifies the Git root or confirms there is no enclosing repository before starting Codex. An exit code of 128 with Git's non-repository diagnostic is expected for the independent check in non-Git mode. Only that mode passes `--skip-git-repo-check` to Codex. The same strict read criteria apply to both modes.
+
+Compare `metrics.exact_once`, failed reads and command order. The `probe_git` action and `NOT_GIT_REPOSITORY` error help distinguish a failed combined command from a separate Git check. A full skill printed by a failed command still needs a successful read. Preserve successful reads when another command fails. Run the [browser checks](#check-browser-behavior) on both output directories.
+
 ### Read the evidence
 
 - `results.json` contains totals, each attempt and both skill hashes. Each case directory holds `case.json` and any regular output file. Use the attempt ID together with the event ID. Codex can reuse event IDs across sessions.

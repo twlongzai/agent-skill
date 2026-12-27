@@ -1,4 +1,4 @@
-"""Run fresh Codex sessions against the two web skills in this checkout."""
+"""Run fresh Codex sessions against the checkout or the installed web skills."""
 
 import argparse
 from concurrent.futures import ThreadPoolExecutor
@@ -82,6 +82,7 @@ def skill_overrides():
 
 def stage(root, work, options, project_rules=False, grouped=False):
     subprocess.run(["git", "init", "-q", str(root)], check=True)
+    rule = None
     if project_rules:
         rule = PROJECT_RULES.read_text(encoding="utf-8").strip()
         if not rule or not all(name in rule for name in BOTH):
@@ -91,20 +92,57 @@ def stage(root, work, options, project_rules=False, grouped=False):
     paths = {name: Path(GROUPS[name], name) if grouped else Path(name) for name in BOTH}
     for name, path in paths.items():
         shutil.copytree(SKILLS / name, folder / path)
+    verify_catalog(work, options, {name: folder / path for name, path in paths.items()}, rule)
+
+
+def verify_catalog(work, options, packages, rule=None):
     # A duplicate or missing catalog entry makes a negative control inconclusive.
     raw = subprocess.check_output(["codex", "debug", "prompt-input", *options, "test"],
                                   cwd=work, text=True, stderr=subprocess.PIPE, timeout=45)
     lines = [line for msg in json.loads(raw) for part in msg.get("content", [])
              for line in part.get("text", "").splitlines()]
-    if project_rules and rule not in "\n".join(lines):
+    if rule and rule not in "\n".join(lines):
         raise ValueError("Project rules missing from the initial context")
-    aliases = [m[1] for line in lines if (m := re.fullmatch(r"- `(\w+)` = `(.+)`", line))
-               and Path(m[2]).resolve() == folder]
+    aliases = {m[1]: Path(m[2]) for line in lines if (m := re.fullmatch(r"- `(\w+)` = `(.+)`", line))}
     for name in BOTH:
         rows = [line for line in lines if line.startswith(f"- {name}:")]
-        if len(rows) != 1 or not any(f"(file: {alias}/{paths[name].as_posix()}/SKILL.md)" in rows[0]
-                                      for alias in [*aliases, str(folder)]):
+        match = re.search(r"\(file: (.+/SKILL\.md)\)$", rows[0]) if len(rows) == 1 else None
+        if not match:
             raise ValueError(f"Cannot verify a unique staged catalog entry for {name}")
+        path = Path(match[1])
+        if path.parts[0] in aliases:
+            path = aliases[path.parts[0]].joinpath(*path.parts[1:])
+        if not path.is_absolute() or not path.samefile(packages[name] / "SKILL.md"):
+            raise ValueError(f"Unexpected catalog entry for {name}")
+
+
+def installed_packages():
+    """Resolve grouped and flat entrypoints, counting compatibility links just once."""
+    bases = (config_file().parent / "skills", Path.home() / ".agents/skills")
+    packages = {}
+    for name in BOTH:
+        files = {entry.resolve() for base in bases for parent in (base, base / GROUPS[name])
+                 if (entry := parent / name / "SKILL.md").is_file()}
+        if len(files) != 1:
+            raise ValueError(f"Expected one installed copy of {name}")
+        packages[name] = files.pop().parent
+    return packages
+
+
+def verify_workspace(root, work, kind):
+    """Prove the requested Git boundary independently of model commands."""
+    if any(os.environ.get(key) for key in ("GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR")):
+        raise ValueError("Inherited Git workspace")
+    if kind == "git":
+        subprocess.run(["git", "init", "-q", str(root)], check=True)
+    probe = subprocess.run(["git", "rev-parse", "--show-toplevel"], cwd=work, capture_output=True,
+                           text=True, env=dict(os.environ, LC_ALL="C"), timeout=15)
+    if kind == "git":
+        if probe.returncode or Path(probe.stdout.strip()).resolve() != root:
+            raise ValueError("Unexpected Git root")
+    elif probe.returncode != 128 or "not a git repository" not in probe.stderr:
+        raise ValueError("Expected a directory outside any Git repository")
+    return probe.returncode
 
 
 def now():
@@ -112,14 +150,14 @@ def now():
 
 
 @cache
-def references():
+def references(packages=tuple(SKILLS / name for name in BOTH)):
     """Use only complete, known guide text. Never retain arbitrary command paths."""
     guides = {}
-    for skill in BOTH:
-        for path in sorted((SKILLS / skill / "references").rglob("*.md")):
+    for skill, package in zip(BOTH, packages, strict=True):
+        for path in sorted((package / "references").rglob("*.md")):
             text = path.read_text(encoding="utf-8").strip()
             if text:
-                guides[path.relative_to(SKILLS).as_posix()] = text
+                guides[f"{skill}/{path.relative_to(package).as_posix()}"] = text
     return guides
 
 
@@ -145,9 +183,11 @@ def read_failures(required, reads, commands):
     return failures
 
 
-def score(events, required, bodies, output):
+def score(events, required, bodies, output, guides=None):
     """Observe the output file as events arrive. An event that also writes it is too late."""
     reads, commands = [], []
+    if guides is None:
+        guides = references()
     first_write = None
     completed = False
     invalid_event = False
@@ -176,14 +216,14 @@ def score(events, required, bodies, output):
             text = ""
         # A single command can print the same complete entrypoint twice.
         hits = [name for name in BOTH for _ in range(text.count(bodies[name]))]
-        guides = [name for name, body in references().items() if body in text]
+        matches = [name for name, body in guides.items() if body in text]
         code = item.get("exit_code")
         status = item.get("status")
         success = type(code) is int and code == 0 and status == "completed"
         detail = dict(event=event_id, observed_at=now(), before_write=first_write is None,
                       exit_code=code if type(code) is int else None,
                       status=status if status in ("completed", "failed", "cancelled", "in_progress") else None,
-                      success=success, skills=hits, references=guides, **diagnose(item, bodies))
+                      success=success, skills=hits, references=matches, **diagnose(item, bodies))
         commands.append(detail)
         if hits:
             reads.append(detail)
@@ -194,7 +234,7 @@ def score(events, required, bodies, output):
                 read_failures=failures, activation_passed=bool(completed and first_write and not failures))
 
 
-def execute(options, prompt, required, bodies, path):
+def execute(options, prompt, required, bodies, path, guides=None):
     command = ["codex", "exec", *options, "--ephemeral", "--no-subagents",
                "--no-read-memories", "--web-search", "disabled", "--sandbox",
                "workspace-write", "--json", "-"]
@@ -208,7 +248,7 @@ def execute(options, prompt, required, bodies, path):
             child.stdin.write(prompt)
             child.stdin.close()
             events = (json.loads(line) for line in child.stdout if line.strip())
-            record = score(events, required, bodies, path)
+            record = score(events, required, bodies, path, guides)
             code = child.wait()
             errors.seek(0)
             record.update(cli_exit=code, cli_errors=error_types(errors.read(65536).decode(errors="replace")))
@@ -243,12 +283,23 @@ def run_case(tag, record, destination, options, bodies):
         root = Path(temp).resolve()
         work = root / "site"
         work.mkdir()
-        stage(root, work, options, record["project_rules"], record["grouped"])
+        extra = {}
+        if kind := record.get("installed"):
+            record["git_probe_exit"] = verify_workspace(root, work, kind)
+            packages = installed_packages()
+            verify_catalog(work, [], packages)
+            if any((packages[s] / "SKILL.md").read_text(encoding="utf-8").strip() != bodies[s] for s in BOTH):
+                raise ValueError("Installed entrypoint changed during evaluation")
+            record["catalog_verified"] = True
+            extra["guides"] = references(tuple(packages[s] for s in BOTH))
+            options = ["--skip-git-repo-check"] if kind == "non-git" else []
+        else:
+            stage(root, work, options, record["project_rules"], record["grouped"])
         if record["case"] != "calculator":
             for filename, text in RECIPES.items():
                 (work / filename).write_text(text, encoding="utf-8")
         path = work / output
-        record.update(execute(options, prompt, required, bodies, path))
+        record.update(execute(options, prompt, required, bodies, path, **extra))
         if path.is_symlink() or not path.is_file():
             record["artifact_error"] = "missing_output"
             return
@@ -281,11 +332,11 @@ def write_json(path, obj):
     path.write_text(json.dumps(obj, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
-def check(job, destination, options, bodies, project_rules=False, grouped=False):
+def check(job, destination, options, bodies, project_rules=False, grouped=False, installed=None):
     tag, name, number = job
     required, request = CASES[name]
     record = dict(case=name, id=tag, attempt=number, started_at=now(), required=required,
-                  project_rules=project_rules, grouped=grouped, usage=None,
+                  project_rules=project_rules, grouped=grouped, installed=installed, usage=None,
                   prompt=request + (DELIVERY if required else ""), activation_passed=False,
                   artifact_ok=False, browser="not_run" if required else "not_applicable")
     if destination:
@@ -325,9 +376,13 @@ def main():
                         help="test the optional AGENTS.md example in each temporary project")
     parser.add_argument("--grouped", action="store_true",
                         help="use task-specific parent folders in the temporary skill catalog")
+    parser.add_argument("--installed", choices=("git", "non-git"),
+                        help="test personal installations directly in a Git or non-Git directory")
     jobs = list(attempts())
     parser.add_argument("--jobs", type=int, choices=range(1, len(jobs) + 1), default=1, help="concurrent sessions")
     args = parser.parse_args()
+    if args.installed and (args.project_rules or args.grouped):
+        parser.error("--installed cannot be combined with --project-rules or --grouped")
     if args.output_dir:
         args.output_dir.mkdir(mode=0o700, parents=True)
     config = config_file()
@@ -336,26 +391,30 @@ def main():
         write_json(args.output_dir / "config-before.json", before)
     options = []
     results = {}
-    report = {"project_rules": args.project_rules, "grouped": args.grouped}
+    report = {"project_rules": args.project_rules, "grouped": args.grouped, "installed": args.installed}
     try:
         if before["status"] not in ("ok", "missing"):
             raise ValueError("Invalid config")
-        options = skill_overrides()
+        if args.installed:
+            packages = installed_packages()
+        else:
+            options = skill_overrides()
+            packages = {name: SKILLS / name for name in BOTH}
         report["cli"] = subprocess.check_output(["codex", "--version"], text=True,
                                                 stderr=subprocess.PIPE, timeout=45).strip()
-        files = {s: (SKILLS / s / "SKILL.md").read_bytes() for s in BOTH}
+        files = {s: (packages[s] / "SKILL.md").read_bytes() for s in BOTH}
         bodies = {s: b.decode("utf-8").strip() for s, b in files.items()}
         if not all(bodies.values()):
             raise ValueError("Empty entrypoint")
         report["skill_sha256"] = {s: sha256(b).hexdigest() for s, b in files.items()}
-        references()
+        references(tuple(packages[s] for s in BOTH))
     except (ValueError, OSError, subprocess.SubprocessError, TypeError, AttributeError):
         report["error"] = "setup_failed"
         print("FAIL setup (check config, Codex CLI and skill files)", file=sys.stderr)
     else:
         with ThreadPoolExecutor(args.jobs) as pool:
             records = pool.map(lambda job: check(job, args.output_dir, options, bodies,
-                                                 args.project_rules, args.grouped), jobs)
+                                                 args.project_rules, args.grouped, args.installed), jobs)
             results = {r["id"]: r for r in records}
     after = snapshot(config)
     diff = changes(before, after)
@@ -370,7 +429,8 @@ def main():
     for label, counts in summary.items():
         print(f"Codex web activation ({label}): {counts['passed']}/{counts['total']}")
     print("Project rules:", "enabled" if args.project_rules else "off")
-    print("Skill paths:", "grouped" if args.grouped else "flat")
+    print("Skill paths:", f"installed ({args.installed})" if args.installed else
+          "grouped" if args.grouped else "flat")
     for label in ("required_read", "before_write", "first_choice", "exact_selection", "exact_once",
                   "extra", "repeated"):
         counts = metrics[label]

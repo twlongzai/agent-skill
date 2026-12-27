@@ -7,6 +7,7 @@ import shlex
 ERRORS = {
     "MODULE_NOT_FOUND": r"\b(?:ERR_)?MODULE_NOT_FOUND\b|Cannot find (?:module|package) ",
     "COMMAND_NOT_FOUND": r"command not found|^\S+ not found$",
+    "NOT_GIT_REPOSITORY": r"^fatal: not a git repository\b",
     "NO_MATCHES": r"no matches found:",
     "FILE_NOT_FOUND": r"No such file or directory|\bENOENT\b",
     "PERMISSION_DENIED": r"Permission denied|Operation not permitted|\bEACCES\b",
@@ -50,6 +51,13 @@ def actions(command):
 def classify(part):
     tool = part[0].split("/")[-1]
     args = " ".join(part[1:])
+    if tool == "git":
+        # Match the subcommand, never a path or config value named "status".
+        i = 1
+        while i < len(part) and part[i] in {"-C", "-c", "--no-optional-locks"}:
+            i += 1 if part[i] == "--no-optional-locks" else 2
+        if i < len(part) and part[i] in {"status", "rev-parse", "ls-files", "diff"}:
+            return "probe_git"
     if tool in {"cat", "sed", "head", "tail", "less", "bat"}:
         if any(arg.split("/")[-1] == "SKILL.md" for arg in part[1:]):
             return "read_skill"

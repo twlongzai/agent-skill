@@ -164,6 +164,26 @@ class ActivationTests(unittest.TestCase):
         self.assertTrue(case_metrics(dict(retry, required=(WEB,)))["exact_once"])
         self.assertEqual([r["success"] for r in retry["reads"]], [False, True])
 
+    def test_git_status_outside_a_worktree_cannot_grant_or_revoke_a_read(self):
+        fatal = "fatal: not a git repository (or any of the parent directories): .git"
+        git = dict(command(fatal, "failed"), command="git status --short", exit_code=128)
+        for name in BOTH:
+            with self.subTest(name=name):
+                read = command(BODIES[name])
+                combined = dict(git, command="cat SKILL.md; git status --short",
+                                aggregated_output=BODIES[name] + "\n" + fatal)
+                failed = self.evaluate(combined, "write", required=(name,))
+                self.assertFalse(failed["activation_passed"])
+                self.assertEqual(failed["read_failures"], {name: "compound_failure"})
+                self.assertEqual(failed["reads"][0]["errors"], ["NOT_GIT_REPOSITORY"])
+                for events in [(read, git), (git, read), (combined, read)]:
+                    result = self.evaluate(*events, "write", required=(name,))
+                    metrics = case_metrics(dict(result, required=(name,)))
+                    self.assertTrue(result["activation_passed"] and metrics["exact_once"])
+                    self.assertEqual(metrics["failed_skill_reads"], int(events[0] is combined))
+                late = self.evaluate(combined, "write", read, required=(name,))
+                self.assertFalse(late["activation_passed"])
+
     def test_distinct_failure_reasons(self):
         for items, reason in [
                 (["write"], "missing_read"),

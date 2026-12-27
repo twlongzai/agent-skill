@@ -5,9 +5,11 @@ description: "Design, build or review interactive web apps, forms, calculators, 
 
 # Web Design Engineer
 
-**Read each skill once per task.** A successful read that returned this entire `SKILL.md` counts, even alongside project files or other skills. Reuse that copy throughout the task, including when switching skills or repeating visual checks. Never reopen it just to read it separately.
+**Check the command that returned this file.** A full `SKILL.md` counts only if its command completed with exit code 0. If the command failed (even a trailing `git status` reporting “not a git repository”) or cut off the file, retry only the affected required file in a fresh `cat` command before opening references or editing. Verify the retry succeeded. Never mask a failure with `|| true`.
 
-Before editing, check which required skills are still missing and read those in full. If a required file has only failed or truncated reads, retry that file alone. Keep environment checks such as Playwright discovery separate. A later probe failure does not invalidate a successful read.
+**Read each required skill once per task.** Reuse a successful full read even if it included other files. Skip files already read successfully when switching skills, retrying or reviewing fixes.
+
+Run Git, tool and dependency checks in separate commands from skill, design and token reads. If Git information matters, check `git rev-parse --is-inside-work-tree` on its own first. Run `git status` only inside a worktree. Continue page work in ordinary folders without initializing Git. An independent probe failure never invalidates a successful read.
 
 Decide which skills the task requires before opening references.
 

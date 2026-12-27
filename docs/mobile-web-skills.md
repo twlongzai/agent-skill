@@ -29,7 +29,15 @@ When the skill catalog shows only names and paths, Codex may open both guides be
 
 For example, a reader can press Enter to search a handbook without needing a separate form-design guide. A standalone calculator can run offline without needing a Markdown guide. If Codex already opened both skills, follow only the references relevant to the task.
 
-Either skill can lead a mixed task. If one successful command returned the HTML and both full skill files, continue to the design rules and tokens. If the second skill was cut off, read just that file. Run environment checks separately so a failed Playwright lookup leaves earlier reads intact.
+Either skill can lead a mixed task. If one successful command returned the HTML and both full skill files, continue to the design rules and tokens. If the second skill was cut off, read just that file.
+
+## Keep environment checks separate
+
+Read skills, design rules and tokens independently of Git and dependency checks. A semicolon or a newline within one shell command still gives you one exit code.
+
+If Git information matters, run `git rev-parse --is-inside-work-tree` separately. Only run `git status` when that check succeeds and prints `true`. For an ordinary directory, continue with the files on disk. Keep [Playwright discovery](../evals/README.md#check-browser-behavior) separate as well.
+
+If a command printed the full skill but ended with a failing Git check, rerun just the required file read and verify exit code 0 before editing. If an earlier command already returned that file in full and succeeded, reuse it. A later independent failure cannot undo it.
 
 Keep the project's framework and design system. Edit the source that drives the affected pages and leave unrelated components alone.
 

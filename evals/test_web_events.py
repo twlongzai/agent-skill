@@ -17,6 +17,32 @@ def observe(command, output="", stderr=""):
 
 
 class EventTests(unittest.TestCase):
+    def test_git_failure_in_combined_read_and_standalone_retry(self):
+        shell = "/bin/zsh -lc " + shlex.quote(
+            READ + "; cat /private/playwright/SKILL.md; cat index.html; "
+            "ls -la node_modules; command -v npx; git status --short")
+        fatal = "fatal: not a git repository (or any of the parent directories): .git"
+        first = observe(shell, BODY + "\n/private/bin/npx\n" + fatal, fatal)
+        self.assertEqual(first, dict(summary=["read_skill", "read_skill", "read_file", "inspect_files",
+                                              "probe_tool", "probe_git"],
+                                     compound=True, probe=True, partial=[], errors=["NOT_GIT_REPOSITORY"]))
+        self.assertEqual(observe(READ, BODY), dict(summary=["read_skill"], compound=False,
+                                                   probe=False, partial=[], errors=[]))
+
+    def test_git_checks_are_independent_of_success_and_keep_paths_private(self):
+        for command in ("git status --short", "/usr/bin/git -C '/private/work tree' rev-parse --show-toplevel",
+                        "git --no-optional-locks ls-files", "git -c color.ui=false diff --stat"):
+            with self.subTest(command=command):
+                self.assertEqual(observe(command), dict(summary=["probe_git"], compound=False,
+                                                        probe=True, partial=[], errors=[]))
+        failure = observe("git status", stderr="fatal: not a git repository: /private/secret")
+        self.assertEqual(failure["errors"], ["NOT_GIT_REPOSITORY"])
+        self.assertNotIn("private", json.dumps(failure))
+        self.assertEqual(error_types("Example: fatal: not a git repository"), [])
+        self.assertEqual(observe("git --version")["summary"], ["probe_tool"])
+        for command in ("git add status", "git -C status commit", "git -C", "echo 'git status'"):
+            self.assertFalse(observe(command)["probe"])
+
     def test_failed_compound(self):
         for join in ("; ", " && ", "\n", " || ", " | "):
             shell = "/bin/zsh -lc " + shlex.quote(READ + join + PROBE)
