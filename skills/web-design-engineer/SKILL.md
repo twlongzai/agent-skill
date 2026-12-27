@@ -5,11 +5,18 @@ description: "Designs, builds and reviews web UI for pages, dashboards, React pr
 
 # Web Design Engineer
 
+Choose by what the user needs to do, before loading references.
+
+- Use this skill alone for an isolated UI fix or standalone tool such as a calculator, quiz or data-entry form, even on static hosting. A mobile layout, single HTML file or offline delivery alone does not require both skills.
+- For Markdown chapters, navigation, language links or handbook search alone, use `static-website-builder` when available and skip this skill's references. This includes search submitted by button or keyboard.
+- When a reading site also needs a tool, read both available skills before editing. Leave the reading structure, search and local delivery to `static-website-builder`. Handle the tool, validation and recovery here. Verify the path from a chapter through the interaction and back.
+- Skip both web skills for data extraction or prose edits alone.
+
 Before editing, use a separate command to read each required `SKILL.md` in full. Keep skill and reference reads separate from environment checks, including Playwright discovery. Reuse successful reads. If a combined command fails, repeat the read alone and check its exit status.
 
-Identify the target screen, user action, expected result and relevant states from the brief, code and supplied assets. Inspect nearby components and tests. Preserve the project's framework, modules, dependencies, brand and design system. Ask only when a missing decision materially affects the result and cannot be inferred.
+Open only the references needed for the work assigned to each skill. If both entrypoints are already open, skip the other skill's guides unless the task needs its expertise.
 
-Use this skill alone for an isolated UI fix or standalone tool, even on static hosting. For a static site's Markdown, chapter navigation, language links or handbook search, use `static-website-builder` when available. If the site also needs a calculator, quiz or data entry, read both available skills before editing. Keep the reading structure with that skill and handle the tool, validation and recovery here. Verify the path from a chapter through the interaction and back.
+Identify the target screen, user action, expected result and relevant states from the brief, code and supplied assets. Inspect nearby components and tests. Preserve the project's framework, modules, dependencies, brand and design system. Ask only when a missing decision materially affects the result and cannot be inferred.
 
 ## Choose the smallest complete change
 

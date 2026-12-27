@@ -26,9 +26,13 @@ Use a visible label and readable input text. Keep the caret and draft intact whi
 - **Instant local filtering** — The starter filters its inline index as the reader types. No submit button is required. Compare the settled value with the previous query so cancellation or a trailing `input` event cannot duplicate a search.
 - **Submitted search** — Provide a native form, a stable input `name` and a visible submit button. Handle the form's `submit` event once for both keyboard and tap. Choosing an input method candidate with Enter must not trigger a search.
 
+Try queries with no matches, one match and several matches. Check that old links disappear after a new search, all matching chapters are reachable and clearing the query restores the expected view.
+
 The keyboard can shrink the [visual viewport](https://developer.mozilla.org/en-US/docs/Web/API/VisualViewport) while the layout viewport stays the same. Test whether the field, results and close button remain reachable. If a fixed drawer needs to follow the visible area, feature-detect `visualViewport`, account for offsets and zoom, and clean up resize and scroll listeners on close. A height change alone cannot identify the keyboard.
 
 ## Reach the intended chapter
+
+Follow a chapter link with Enter as well as by touch. Check that keyboard navigation continues at the destination. For a same-page link, a heading or section with `tabindex="-1"` can receive focus without adding a Tab stop. After a scripted chapter change, move focus to the new heading when needed. Keep focus in the search field during live filtering.
 
 Prefer native links. When a hosted Markdown page loads asynchronously, the browser may look for a fragment before its heading exists. After sanitizing and inserting the article, assigning IDs and laying out code, resolve the pending fragment against the rendered document. Handle encoded Chinese IDs, missing headings and malformed escapes safely. Keep the heading below the fixed bar. Skip a late jump if the reader has already scrolled or changed destinations.
 

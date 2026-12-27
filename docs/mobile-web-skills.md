@@ -8,6 +8,12 @@ A handbook and a calculator can both run from static files. Choose the skill by 
 | Calculate portions, validate a form or recover from a failed request | [`web-design-engineer`](../skills/web-design-engineer/SKILL.md) handles the controls, feedback and recovery. |
 | Read a recipe and adjust its quantities | Use both. The handbook supplies the current recipe and its original quantities. The calculator validates the serving count and updates the displayed amounts. |
 
+## Optional project rule
+
+When the skill catalog shows only names and paths, Codex may open both guides before it sees their scope. To give it the distinction earlier, copy the [AGENTS.md example](mobile-web-project-rules.md) into the website project's existing instructions. The example also appears in the [README](../README.md#using-both-mobile-web-skills). It needs no personal configuration change.
+
+For example, a reader can press Enter to search a handbook without needing a separate form-design guide. A standalone calculator can run offline without needing a Markdown guide. If Codex already opened both skills, follow only the references relevant to the task.
+
 Either skill can lead a mixed task. Read the other skill in a separate command before editing if available. Reuse successful reads. If an environment check failed in the same command, repeat the file read alone. Keep the project's framework and design system. Edit the source that drives the affected pages and leave unrelated components alone.
 
 ## Decisions the two skills share
@@ -18,8 +24,8 @@ Either skill can lead a mixed task. Read the other skill in a separate command b
 
 ## Check a recipe from search to calculation
 
-1. Open the handbook as readers will. Search for `白米` with a Chinese keyboard. Check that the label stays visible after typing and that the results update at the intended time. Follow the result to the rice recipe.
-2. For a recipe with 180 g of rice for two people, enter zero servings. Check that the error is visible and the field still shows `0`.
-3. Correct the count to four. Verify that the recipe shows 360 g, then switch chapters and check that the next recipe uses its own quantities.
+1. Open the handbook as readers will. Search for `白米` with a Chinese keyboard. Check the label, candidate selection and when results appear. Try a term with no results and one with several. Follow a result by keyboard and check where focus moves.
+2. For a recipe with 180 g of rice for two people, enter zero servings. Check that the error is visible and the field still shows `0`. Record whether the previous valid result remains available.
+3. Correct the count to four. Verify that the recipe shows 360 g. Check the allowed range and try full-width digits such as `３`. Switch chapters and check that the next recipe uses its own quantities.
 
 For [joint evaluations](../evals/README.md#check-browser-behavior), keep the skill reads, package checks and observed browser outcomes separate. Record which steps ran on [iPhone Safari and Android Chrome](../skills/web-design-engineer/references/mobile-testing.md). Report emulation and physical device results separately.

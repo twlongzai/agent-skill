@@ -5,13 +5,20 @@ description: "Builds and maintains text-first static websites for docs, tutorial
 
 # Static Website Builder
 
+Choose by what readers do, before loading references.
+
+- For Markdown chapters, navigation, language links or handbook search, use this skill alone. A search field with a submit button still belongs to the handbook.
+- For a standalone calculator, quiz, data-entry workflow or isolated UI fix, use `web-design-engineer` when available and skip this skill's references. A mobile layout, single HTML file or offline delivery alone does not require both skills.
+- When a reading site also needs a tool, handle the text, navigation, search and local delivery here. Read `web-design-engineer` once if available for the tool, validation and recovery. Otherwise follow the project's UI conventions. Test the path from a chapter to the tool and back.
+- Skip both web skills for data extraction or prose edits alone.
+
 Before editing, use a separate command to read each required `SKILL.md` in full. Keep skill and reference reads separate from environment checks, including Playwright discovery. Reuse successful reads. If a combined command fails, repeat the read alone and check its exit status.
+
+Open only the references needed for the work assigned to each skill. If both entrypoints are already open, skip the other skill's guides unless the task needs its expertise.
 
 Identify the source of truth, affected pages, reading order, locales and how readers open the site. Inspect nearby HTML, styles and shared components. Keep the existing generator, framework and design system. For a new site, default to HTML, CSS and JavaScript with local dependencies. Introduce build tools, frameworks or CDNs only when already used or requested.
 
 For advice or review alone, return the affected paths, proposed changes and a way to verify them. Leave files untouched.
-
-Choose by what readers do. A handbook with chapter links, search and a language switch needs only this skill. For a standalone calculator, quiz or data-entry workflow, use `web-design-engineer` when available, even on static hosting. For a mixed site, handle Markdown, navigation, search and local delivery here. Read the design skill once if available for the tool, validation and recovery. Otherwise follow the project's UI conventions. Test the full path from chapter to tool and back.
 
 For direct `file://` use, bundle required scripts, styles, fonts and images locally. Inline them for single-file delivery. Keep required offline features usable without a CDN or server. Test offline reopening of a hosted site and PWA installation separately when requested.
 

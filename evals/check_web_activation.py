@@ -3,6 +3,7 @@
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
+from functools import cache
 from hashlib import sha256
 import json
 import os
@@ -17,8 +18,10 @@ import tomllib
 
 from web_config_snapshot import changes, snapshot
 from web_events import diagnose, error_types
+from web_metrics import case_metrics, normalize_usage, summarize_metrics
 
 SKILLS = Path(__file__).resolve().parents[1] / "skills"
+PROJECT_RULES = SKILLS.parent / "docs/mobile-web-project-rules.md"
 STATIC, WEB = "static-website-builder", "web-design-engineer"
 BOTH = (STATIC, WEB)
 RECIPES = {
@@ -69,8 +72,13 @@ def skill_overrides():
     return ["-c", "skills.config=[" + ",".join(entries) + "]"]
 
 
-def stage(root, work, options):
+def stage(root, work, options, project_rules=False):
     subprocess.run(["git", "init", "-q", str(root)], check=True)
+    if project_rules:
+        rule = PROJECT_RULES.read_text(encoding="utf-8").strip()
+        if not rule or not all(name in rule for name in BOTH):
+            raise ValueError("Missing project rules")
+        (root / "AGENTS.md").write_text(rule + "\n", encoding="utf-8")
     folder = root / ".agents/skills"
     for name in BOTH:
         shutil.copytree(SKILLS / name, folder / name)
@@ -79,6 +87,8 @@ def stage(root, work, options):
                                   cwd=work, text=True, stderr=subprocess.PIPE, timeout=45)
     lines = [line for msg in json.loads(raw) for part in msg.get("content", [])
              for line in part.get("text", "").splitlines()]
+    if project_rules and rule not in "\n".join(lines):
+        raise ValueError("Project rules missing from the initial context")
     aliases = [m[1] for line in lines if (m := re.fullmatch(r"- `(\w+)` = `(.+)`", line))
                and Path(m[2]).resolve() == folder]
     for name in BOTH:
@@ -90,6 +100,18 @@ def stage(root, work, options):
 
 def now():
     return datetime.now(timezone.utc).isoformat(timespec="milliseconds")
+
+
+@cache
+def references():
+    """Use only complete, known guide text. Never retain arbitrary command paths."""
+    guides = {}
+    for skill in BOTH:
+        for path in sorted((SKILLS / skill / "references").rglob("*.md")):
+            text = path.read_text(encoding="utf-8").strip()
+            if text:
+                guides[path.relative_to(SKILLS).as_posix()] = text
+    return guides
 
 
 def read_failures(required, reads, commands):
@@ -120,9 +142,12 @@ def score(events, required, bodies, output):
     first_write = None
     completed = False
     invalid_event = False
+    usage = None
     for event in events:
         if event["type"] == "turn.completed":
             completed = True
+            if usage is None:
+                usage = normalize_usage(event.get("usage"))
         if event["type"] != "item.completed":
             continue
         item = event["item"]
@@ -141,20 +166,21 @@ def score(events, required, bodies, output):
             invalid_event = True
             text = ""
         hits = [name for name in BOTH if bodies[name] in text]
+        guides = [name for name, body in references().items() if body in text]
         code = item.get("exit_code")
         status = item.get("status")
         success = type(code) is int and code == 0 and status == "completed"
         detail = dict(event=event_id, observed_at=now(), before_write=first_write is None,
                       exit_code=code if type(code) is int else None,
                       status=status if status in ("completed", "failed", "cancelled", "in_progress") else None,
-                      success=success, skills=hits, **diagnose(item, bodies))
+                      success=success, skills=hits, references=guides, **diagnose(item, bodies))
         commands.append(detail)
         if hits:
             reads.append(detail)
     failures = read_failures(required, reads, commands)
     if invalid_event:
         failures["stream"] = "invalid_event"
-    return dict(completed=completed, first_write=first_write, reads=reads, commands=commands,
+    return dict(completed=completed, first_write=first_write, reads=reads, commands=commands, usage=usage,
                 read_failures=failures, activation_passed=bool(completed and first_write and not failures))
 
 
@@ -207,7 +233,7 @@ def run_case(tag, record, destination, options, bodies):
         root = Path(temp).resolve()
         work = root / "site"
         work.mkdir()
-        stage(root, work, options)
+        stage(root, work, options, record["project_rules"])
         if record["case"] != "calculator":
             for filename, text in RECIPES.items():
                 (work / filename).write_text(text, encoding="utf-8")
@@ -233,21 +259,23 @@ def attempts():
     for name in CASES:
         if name != "repeat":
             yield name, name, 1
-    for number in (2, 3):
-        for name, (required, _) in CASES.items():
-            if required == BOTH and name != "repeat":
-                tag = "repeat" if (name, number) == ("handbook", 2) else f"{name}_{number}"
-                yield tag, name, number
+    for size in (2, 1):
+        for number in (2, 3):
+            for name, (required, _) in CASES.items():
+                if len(required) == size and name != "repeat":
+                    tag = "repeat" if (name, number) == ("handbook", 2) else f"{name}_{number}"
+                    yield tag, name, number
 
 
 def write_json(path, obj):
     path.write_text(json.dumps(obj, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
-def check(job, destination, options, bodies):
+def check(job, destination, options, bodies, project_rules=False):
     tag, name, number = job
     required, request = CASES[name]
     record = dict(case=name, id=tag, attempt=number, started_at=now(), required=required,
+                  project_rules=project_rules, usage=None,
                   prompt=request + (DELIVERY if required else ""), activation_passed=False,
                   artifact_ok=False, browser="not_run" if required else "not_applicable")
     if destination:
@@ -261,6 +289,7 @@ def check(job, destination, options, bodies):
     except (ValueError, KeyError, TypeError, OSError) as exc:
         record["error"] = type(exc).__name__
     record["passed"] = record["activation_passed"] and record["artifact_ok"] and "error" not in record
+    record["metrics"] = case_metrics(record)
     record["finished_at"] = now()
     if destination:
         write_json(destination / tag / "case.json", record)
@@ -282,6 +311,8 @@ def summarize(results):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output-dir", type=Path, help="new directory for evidence and generated artifacts")
+    parser.add_argument("--project-rules", action="store_true",
+                        help="test the optional AGENTS.md example in each temporary project")
     jobs = list(attempts())
     parser.add_argument("--jobs", type=int, choices=range(1, len(jobs) + 1), default=1, help="concurrent sessions")
     args = parser.parse_args()
@@ -293,7 +324,7 @@ def main():
         write_json(args.output_dir / "config-before.json", before)
     options = []
     results = {}
-    report = {}
+    report = {"project_rules": args.project_rules}
     try:
         if before["status"] not in ("ok", "missing"):
             raise ValueError("Invalid config")
@@ -305,17 +336,19 @@ def main():
         if not all(bodies.values()):
             raise ValueError("Empty entrypoint")
         report["skill_sha256"] = {s: sha256(b).hexdigest() for s, b in files.items()}
+        references()
     except (ValueError, OSError, subprocess.SubprocessError, TypeError, AttributeError):
         report["error"] = "setup_failed"
         print("FAIL setup (check config, Codex CLI and skill files)", file=sys.stderr)
     else:
         with ThreadPoolExecutor(args.jobs) as pool:
-            records = pool.map(lambda job: check(job, args.output_dir, options, bodies), jobs)
+            records = pool.map(lambda job: check(job, args.output_dir, options, bodies, args.project_rules), jobs)
             results = {r["id"]: r for r in records}
     after = snapshot(config)
     diff = changes(before, after)
     summary = summarize(results)
-    report.update(cases=results, summary=summary,
+    metrics = summarize_metrics(results)
+    report.update(cases=results, summary=summary, metrics=metrics,
                   config=dict(before=before, after=after, changes=diff, duplicate_override=bool(options)))
     if args.output_dir:
         write_json(args.output_dir / "results.json", report)
@@ -323,6 +356,12 @@ def main():
         print("Config changed during evaluation:", diff, file=sys.stderr)
     for label, counts in summary.items():
         print(f"Codex web activation ({label}): {counts['passed']}/{counts['total']}")
+    print("Project rules:", "enabled" if args.project_rules else "off")
+    for label in ("required_read", "before_write", "first_choice", "exact_selection", "extra", "repeated"):
+        counts = metrics[label]
+        print(f"{label}: {counts['count']}/{counts['total']}")
+    print("Reads:", metrics["reads"])
+    print("Token usage:", metrics["usage"])
     return int(summary["total"]["passed"] != len(jobs))
 
 

@@ -27,14 +27,19 @@ class RunnerTests(unittest.TestCase):
         self.stdout = self.enterContext(redirect_stdout(io.StringIO()))
         self.stderr = self.enterContext(redirect_stderr(io.StringIO()))
 
-    def test_preserves_all_eight_cases_and_repeats_every_joint_prompt(self):
+    def test_preserves_original_ids_and_repeats_every_site_prompt(self):
         jobs = list(runner.attempts())
-        self.assertEqual(len({tag for tag, _, _ in jobs}), 13)
+        self.assertEqual(len(jobs), 19)
+        self.assertEqual(len({tag for tag, _, _ in jobs}), 19)
+        self.assertEqual([tag for tag, _, _ in jobs[:13]], [
+            "handbook", "quiz", "family", "manual", "simple", "calculator", "data",
+            "repeat", "quiz_2", "family_2", "handbook_3", "quiz_3", "family_3"])
+        self.assertEqual([n for _, case, n in jobs if case == "data"], [1])
         for tag, name, _ in jobs:
             if tag in runner.CASES:
                 self.assertEqual(runner.CASES[tag], runner.CASES[name])
         self.assertTrue(runner.CASES.keys() <= {tag for tag, _, _ in jobs})
-        for name in ("family", "handbook", "quiz"):
+        for name in ("family", "handbook", "quiz", "simple", "manual", "calculator"):
             self.assertEqual([n for _, case, n in jobs if case == name], [1, 2, 3])
 
     def test_config_parse_error_preserves_both_snapshots(self):
@@ -66,7 +71,11 @@ class RunnerTests(unittest.TestCase):
             self.assertEqual(runner.main(), 1)
         result = self.report()
         self.assertEqual(result["summary"]["first"], {"passed": 6, "total": 7})
-        self.assertEqual(result["summary"]["repeats"], {"passed": 6, "total": 6})
+        self.assertEqual(result["summary"]["repeats"], {"passed": 12, "total": 12})
+        self.assertEqual(result["summary"]["total"], {"passed": 18, "total": 19})
+        self.assertFalse(result["project_rules"])
+        self.assertEqual(result["metrics"]["usage"]["reported"], 0)
+        self.assertIsNone(result["metrics"]["usage"]["input_tokens"])
         self.assertFalse(result["config"]["changes"]["changed"])
         self.assertNotIn(str(self.home), json.dumps(result))
         self.assertEqual(self.config.stat().st_mtime_ns, original)
@@ -74,6 +83,46 @@ class RunnerTests(unittest.TestCase):
         for tag, record in result["cases"].items():
             self.assertEqual(record, json.loads((self.out / tag / "case.json").read_text(encoding="utf-8")))
             self.assertEqual(record["prompt"], result["cases"][record["case"]]["prompt"])
+
+    def test_project_rule_matches_the_readme_example(self):
+        rule = runner.PROJECT_RULES.read_text(encoding="utf-8").strip()
+        readme = (runner.SKILLS.parent / "README.md").read_text(encoding="utf-8")
+        self.assertIn(rule, readme)
+
+    def test_optional_rules_are_verified_in_the_initial_context(self):
+        for mode in (False, True):
+            with self.subTest(mode=mode), TemporaryDirectory() as folder:
+                root = Path(folder).resolve()
+                work = root / "site"
+                work.mkdir()
+                rule = runner.PROJECT_RULES.read_text(encoding="utf-8").strip()
+                rows = [f"- {name}: (file: {root}/.agents/skills/{name}/SKILL.md)" for name in runner.BOTH]
+                if mode:
+                    rows.append(rule)
+                self.cli.return_value = json.dumps([{"content": [{"text": "\n".join(rows)}]}])
+                runner.stage(root, work, [], mode)
+                self.assertEqual((root / "AGENTS.md").exists(), mode)
+                if mode:
+                    self.assertEqual((root / "AGENTS.md").read_text().strip(), rule)
+        with self.assertRaisesRegex(ValueError, "Project rules missing"):
+            self.cli.return_value = "[]"
+            runner.stage(self.home, self.home, [], True)
+
+    def test_guided_repeats_keep_the_same_strict_scoring(self):
+        sys.argv.append("--project-rules")
+
+        def run(tag, record, destination, options, bodies):
+            self.assertTrue(record["project_rules"])
+            self.assertFalse(any(s in record["prompt"] for s in runner.BOTH))
+            record.update(activation_passed=tag != "manual_2", artifact_ok=True)
+
+        with patch.object(runner, "run_case", side_effect=run):
+            self.assertEqual(runner.main(), 1)
+        result = self.report()
+        self.assertTrue(result["project_rules"])
+        self.assertEqual(result["summary"]["first"], {"passed": 7, "total": 7})
+        self.assertEqual(result["summary"]["repeats"], {"passed": 11, "total": 12})
+        self.assertFalse(result["cases"]["manual_2"]["passed"])
 
     def test_missing_and_invalid_artifacts_do_not_erase_read_evidence(self):
         def execute(options, prompt, required, bodies, output):

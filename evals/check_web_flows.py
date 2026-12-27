@@ -36,7 +36,8 @@ def assess(folder, cases, evidence):
                 outcome = "not_run"
             elif digest != row.get("sha256"):
                 outcome = "evidence_mismatch"
-            elif row.get("pass") is not True or not all(v is True for v in row.get("tests", {}).values()):
+            elif (row.get("pass") is not True or not isinstance(row.get("tests"), dict)
+                  or not row["tests"] or not all(v is True for v in row["tests"].values())):
                 outcome = "browser_failed"
             else:
                 outcome = "passed"

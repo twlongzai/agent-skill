@@ -1,10 +1,12 @@
 """Offline tests for the live Codex evaluator. No model or user profile required."""
 
+import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from check_web_activation import BOTH, CASES, DELIVERY, STATIC, WEB, score
+from check_web_activation import BOTH, CASES, DELIVERY, STATIC, WEB, references, score
+from web_metrics import case_metrics
 
 
 BODIES = {name: f"name: {name}\n\nFull instructions for {name}." for name in BOTH}
@@ -43,6 +45,35 @@ class ActivationTests(unittest.TestCase):
         result = self.evaluate(command("\n".join(BODIES.values())), "write")
         self.assertTrue(result["activation_passed"])
         self.assertEqual(len(result["reads"]), 1)
+
+    def test_full_reference_matches_are_diagnostic_only(self):
+        name, body = next(iter(references().items()))
+        result = self.evaluate(command(name), command(body[:-10]), command(body, "failed"),
+                               command(body + "\n" + body), command(body), "write", required=(STATIC,))
+        self.assertEqual([event["references"] for event in result["commands"]], [[], [], [name], [name], [name]])
+        self.assertFalse(result["activation_passed"])
+        self.assertFalse(result["reads"])
+        self.assertNotIn(body, json.dumps(result))
+        metrics = case_metrics(dict(result, required=(STATIC,)))
+        self.assertEqual(metrics["reference_reads"], 2)
+        self.assertEqual(metrics["failed_reference_reads"], 1)
+
+    def test_usage_is_allowlisted_and_cannot_change_a_verdict(self):
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / "index.html"
+            path.touch()
+            raw = dict(input_tokens=81, cached_input_tokens=70, output_tokens=8, secret="private")
+            write = {"type": "item.completed", "item": {"type": "file_change", "id": 1}}
+            done = {"type": "turn.completed", "usage": raw}
+            result = score([write, done], (WEB,), BODIES, path)
+            self.assertFalse(result["activation_passed"])
+            self.assertEqual(result["usage"], dict(input_tokens=81, cached_input_tokens=70,
+                                                   output_tokens=8, uncached_input_tokens=11))
+            self.assertNotIn("private", json.dumps(result))
+            for usage in [None, {"input_tokens": 5}, dict(raw, cached_input_tokens=99)]:
+                control = score([write, dict(done, usage=usage)], (), BODIES, path)
+                self.assertTrue(control["activation_passed"])
+                self.assertIsNone(control["usage"])
 
     def test_either_skill_can_lead(self):
         for a, b in [BOTH, BOTH[::-1]]:

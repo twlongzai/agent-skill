@@ -72,19 +72,23 @@ Maintenance checks do not establish faster execution or better output from Astra
 
 The [joint guide](docs/mobile-web-skills.md) follows a reader from a search result to a calculator and back. Local filters can update as the reader types. Searches that wait for submission need a native form and a visible submit button. Both should wait for Chinese text composition to finish. On new mobile static sites, give navigation and primary actions at least 44 × 44 CSS px of touch space. Bundle required resources locally for direct file opening and test hosted offline access separately.
 
-Read each required skill in a separate command before editing. Keep [Playwright discovery](evals/README.md#check-browser-behavior) separate from file reads. A missing package in a fresh project can make a combined command fail even when the skill text appeared in full.
+If Codex often opens both skills for a single task, copy this optional [project rule](docs/mobile-web-project-rules.md) into the website's `AGENTS.md`. Keep any existing project instructions. No personal configuration change is needed.
 
-To [test automatic selection in Codex](evals/README.md#test-both-web-skills-in-codex), use Python 3.11+, Git and a signed-in Codex CLI. The live check uses **13 model sessions**. Choose a new output directory to keep evidence.
+> Choose web skills by the task. For reading sites with chapters, navigation, search or language links, use only `static-website-builder`. For standalone tools, forms or UI fixes, use only `web-design-engineer`. Use both when a reading site also needs a tool. Mobile, single-file and offline delivery alone do not require a second skill. Skip both for data extraction or prose edits alone. Before editing, read each required skill in full in a separate command, reuse successful reads and open only relevant references.
+
+Keep [Playwright discovery](evals/README.md#check-browser-behavior) separate from file reads. A missing package in a fresh project can make a combined command fail even when the skill text appeared in full.
+
+To [test automatic selection in Codex](evals/README.md#test-both-web-skills-in-codex), use Python 3.11+, Git and a signed-in Codex CLI. The live check uses **19 model sessions**. Choose a new output directory to keep evidence.
 
 ```bash
 python3 evals/check_web_activation.py --output-dir /tmp/mobile-web-results
 ```
 
-The runner stages both skills in fresh projects. It reports seven first attempts and six repeats separately. Each of the three mixed tasks runs three times. Every attempt must pass. Only successful commands that return the full instructions before the first write count. The data-only control allows neither skill.
+The runner stages both skills in fresh projects. Each of three mixed tasks and three single-skill tasks runs three times, plus one data-only control. All seven first attempts and twelve repeats must pass. Only successful commands that return the full instructions before the first write count. The control allows neither skill. The default run omits the project rule. To test it separately, add `--project-rules` and use a different output directory.
 
-The report separates read failures, tool diagnostics and invalid outputs. It includes redacted command summaries and a comparison of the active Codex configuration before and after the run. Duplicate skill overrides apply only to the test processes. The runner never writes the user configuration.
+The [report](evals/README.md#read-the-evidence) separates strict pass results from first choices, extra or repeated reads, reference reads and CLI token counts, including cached and uncached input. It also records redacted command summaries, invalid outputs and changes to the active configuration. Duplicate skill overrides apply only to the test processes. The runner never writes the user configuration.
 
-Run `python3 -B -m unittest discover -s evals -p 'test_web*.py'` for the offline evaluation tests. Run both suites below for the bundled code. Verify the generated sites [in browsers](evals/README.md#check-browser-behavior) separately.
+Run `python3 -B -m unittest discover -s evals -p 'test_web*.py'` and `node --test evals/test_run_web_flows.mjs` for the offline evaluation tests. Run both suites below for the bundled code. Review the generated HTML before [checking all 18 sites in Chromium and WebKit](evals/README.md#check-browser-behavior). The 36 browser results are separate from the 19 activation results.
 
 ### Static Website Builder template checks
 
