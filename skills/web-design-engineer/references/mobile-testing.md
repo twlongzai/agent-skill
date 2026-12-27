@@ -4,6 +4,8 @@ Choose checks for the changed path. Name the action, starting data, expected vis
 
 ## Choose the evidence
 
+For Playwright, start in the project's test directory or a trusted directory where the package has already worked. In a separate command, check whether Node can resolve `playwright` or `@playwright/test` there. A lookup miss in a temporary site only describes that environment. Record it separately from skill reads. Use another available harness where appropriate and mark any required checks that could not run as unverified. Package discovery alone does not verify browser launch.
+
 | Level | How to test | What to report |
 | --- | --- | --- |
 | Layout and rendered state | Use the project's existing checks or the [Chrome audit](browser-audit.md#mobile-emulation-and-asynchronous-pages). Set representative CSS sizes. Add `--mobile` for touch emulation, `--require-visible` for an expected state and `--fail-on-api-error` for an expected successful load. | Report the actual options, findings and unverified steps. Width alone tests desktop layout. Visibility does not establish that a button can be tapped. |

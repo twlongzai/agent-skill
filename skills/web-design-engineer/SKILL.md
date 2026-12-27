@@ -5,6 +5,8 @@ description: "Designs, builds and reviews web UI for pages, dashboards, React pr
 
 # Web Design Engineer
 
+Before editing, use a separate command to read each required `SKILL.md` in full. Keep skill and reference reads separate from environment checks, including Playwright discovery. Reuse successful reads. If a combined command fails, repeat the read alone and check its exit status.
+
 Identify the target screen, user action, expected result and relevant states from the brief, code and supplied assets. Inspect nearby components and tests. Preserve the project's framework, modules, dependencies, brand and design system. Ask only when a missing decision materially affects the result and cannot be inferred.
 
 Use this skill alone for an isolated UI fix or standalone tool, even on static hosting. For a static site's Markdown, chapter navigation, language links or handbook search, use `static-website-builder` when available. If the site also needs a calculator, quiz or data entry, read both available skills before editing. Keep the reading structure with that skill and handle the tool, validation and recovery here. Verify the path from a chapter through the interaction and back.
@@ -34,7 +36,7 @@ Trace the primary action to its destination. If integration details are missing,
 
 For implementation work, run relevant project checks. In a browser, inspect the changed screen at target sizes and exercise the primary action, keyboard path and applicable loading, empty, failure, theme or reduced-motion states. Check for overflow, broken links, script errors and differences from the brief. Compare against existing behavior before attributing a regression.
 
-Prefer the project's browser harness. If needed, read [browser audit](references/browser-audit.md) before running `node scripts/audit-ui.mjs <file-or-local-url>` from this skill directory. Inspect screenshots and exercise interactions separately.
+Prefer the project's browser harness or a verified Playwright installation. If needed, read [browser audit](references/browser-audit.md) before running `node scripts/audit-ui.mjs <file-or-local-url>` from this skill directory. Inspect screenshots and exercise interactions separately.
 
 For mobile web apps, verify the affected task through its visible outcome and relevant failure or recovery path. Report desktop resizing, touch emulation, browser engine tests and real device results separately. Identify untested target browsers and versions.
 

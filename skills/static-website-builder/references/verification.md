@@ -16,6 +16,8 @@ Run relevant repository checks when defined. A targeted edit does not require ad
 
 ## Completion and Failure Boundary
 
+For Playwright, start in the project's test directory or a trusted directory where the package has already worked. In a separate command, check whether Node can resolve `playwright` or `@playwright/test` there. A lookup miss in a temporary site only describes that environment. Record it separately from skill reads. Use another available harness where appropriate and mark any required checks that could not run as unverified. Package discovery alone does not verify browser launch.
+
 Report the implemented result, concrete checks actually run and their results, then any failed or unverified checks with a reason and practical next step. Syntax/link checks support only those claims, never a browser, responsive or sanitizer claim. Treat newly introduced console errors/warnings and broken relevant paths as failures; identify existing unrelated diagnostics rather than claiming the whole console is clean.
 
 If browser tools, a required dependency or the normal preview are unavailable, use available static/runtime checks, record the missing verification, and stop that validation branch. If a relevant check fails, fix within the authorized scope and rerun it. If blocked by permissions, missing source or an external service, preserve completed work and state the specific blocker; do not retry unchanged conditions indefinitely or claim the blocked behavior passed.

@@ -77,6 +77,51 @@ class ActivationTests(unittest.TestCase):
         self.assertTrue(self.evaluate("write", required=())["activation_passed"])
         self.assertFalse(self.evaluate("write", command(BODIES[STATIC]), required=())["activation_passed"])
 
+    def test_failed_probe_is_not_a_read_failure_if_separate(self):
+        probe = dict(command("Error: Cannot find module 'playwright'", "failed"),
+                     command="node -p \"require.resolve('playwright')\"")
+        ok = self.evaluate(command(BODIES[WEB]), probe, "write", required=(WEB,))
+        self.assertTrue(ok["activation_passed"])
+        self.assertEqual(ok["commands"][-1]["errors"], ["MODULE_NOT_FOUND"])
+        mixed = dict(probe, command="cat SKILL.md; " + probe["command"],
+                     aggregated_output=BODIES[WEB] + "\n" + probe["aggregated_output"])
+        failed = self.evaluate(mixed, "write", required=(WEB,))
+        self.assertEqual(failed["read_failures"], {WEB: "compound_failure"})
+        self.assertFalse(failed["activation_passed"])
+        detail = failed["reads"][0]
+        self.assertEqual(detail["exit_code"], 1)
+        self.assertEqual(detail["status"], "failed")
+        self.assertEqual(detail["errors"], ["MODULE_NOT_FOUND"])
+        self.assertTrue(detail["probe"] and detail["observed_at"])
+        retry = self.evaluate(mixed, command(BODIES[WEB]), "write", required=(WEB,))
+        self.assertTrue(retry["activation_passed"])
+        self.assertEqual([r["success"] for r in retry["reads"]], [False, True])
+
+    def test_distinct_failure_reasons(self):
+        for items, reason in [
+                (["write"], "missing_read"),
+                ([command(BODIES[WEB][:-5]), "write"], "partial_read"),
+                (["write", command(BODIES[WEB])], "late_read"),
+                ([command(BODIES[WEB], "failed"), "write"], "read_failed")]:
+            result = self.evaluate(*items, required=(WEB,))
+            self.assertEqual(result["read_failures"], {WEB: reason})
+            self.assertFalse(result["activation_passed"])
+
+    def test_missing_status_and_exit_code_are_inconclusive(self):
+        for key in ("exit_code", "status"):
+            item = command(BODIES[WEB])
+            del item[key]
+            result = self.evaluate(item, "write", required=(WEB,))
+            self.assertFalse(result["activation_passed"])
+            self.assertIsNone(result["reads"][0][key])
+
+    def test_invalid_stream_never_proves_a_read_or_its_absence(self):
+        for output in (None, list(BODIES.values()), dict.fromkeys(BODIES.values())):
+            for required in (BOTH, ()):
+                result = self.evaluate(command(output), "write", required=required)
+                self.assertFalse(result["activation_passed"])
+                self.assertEqual(result["read_failures"]["stream"], "invalid_event")
+
     def test_missing_delivery_or_completion_fails(self):
         read = command("\n".join(BODIES.values()))
         self.assertFalse(self.evaluate(read)["activation_passed"])

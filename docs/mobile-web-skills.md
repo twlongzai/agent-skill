@@ -8,7 +8,7 @@ A handbook and a calculator can both run from static files. Choose the skill by 
 | Calculate portions, validate a form or recover from a failed request | [`web-design-engineer`](../skills/web-design-engineer/SKILL.md) handles the controls, feedback and recovery. |
 | Read a recipe and adjust its quantities | Use both. The handbook supplies the current recipe and its original quantities. The calculator validates the serving count and updates the displayed amounts. |
 
-Either skill can lead a mixed task. Read the other skill once if available. Keep the project's framework and design system. Edit the source that drives the affected pages and leave unrelated components alone.
+Either skill can lead a mixed task. Read the other skill in a separate command before editing if available. Reuse successful reads. If an environment check failed in the same command, repeat the file read alone. Keep the project's framework and design system. Edit the source that drives the affected pages and leave unrelated components alone.
 
 ## Decisions the two skills share
 
@@ -22,4 +22,4 @@ Either skill can lead a mixed task. Read the other skill once if available. Keep
 2. For a recipe with 180 g of rice for two people, enter zero servings. Check that the error is visible and the field still shows `0`.
 3. Correct the count to four. Verify that the recipe shows 360 g, then switch chapters and check that the next recipe uses its own quantities.
 
-Record which steps ran on [iPhone Safari and Android Chrome](../skills/web-design-engineer/references/mobile-testing.md). Report emulation and physical device results separately.
+For [joint evaluations](../evals/README.md#check-browser-behavior), keep the skill reads, package checks and observed browser outcomes separate. Record which steps ran on [iPhone Safari and Android Chrome](../skills/web-design-engineer/references/mobile-testing.md). Report emulation and physical device results separately.

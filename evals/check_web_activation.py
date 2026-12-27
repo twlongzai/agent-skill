@@ -2,6 +2,7 @@
 
 import argparse
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timezone
 from hashlib import sha256
 import json
 import os
@@ -10,9 +11,12 @@ import re
 import shutil
 import subprocess
 import sys
-from tempfile import TemporaryDirectory
+from tempfile import TemporaryDirectory, TemporaryFile
 from threading import Timer
 import tomllib
+
+from web_config_snapshot import changes, snapshot
+from web_events import diagnose, error_types
 
 SKILLS = Path(__file__).resolve().parents[1] / "skills"
 STATIC, WEB = "static-website-builder", "web-design-engineer"
@@ -45,10 +49,14 @@ CASES = {
 }
 
 
+def config_file():
+    return Path(os.environ.get("CODEX_HOME", Path.home() / ".codex")) / "config.toml"
+
+
 def skill_overrides():
     """Hide duplicate personal installations for this process only."""
-    home = Path(os.environ.get("CODEX_HOME", Path.home() / ".codex"))
-    config = home / "config.toml"
+    config = config_file()
+    home = config.parent
     settings = tomllib.loads(config.read_text(encoding="utf-8")) if config.exists() else {}
     paths = [base / name / "SKILL.md" for name in BOTH
              for base in (home / "skills", Path.home() / ".agents/skills")]
@@ -68,7 +76,7 @@ def stage(root, work, options):
         shutil.copytree(SKILLS / name, folder / name)
     # A duplicate or missing catalog entry makes a negative control inconclusive.
     raw = subprocess.check_output(["codex", "debug", "prompt-input", *options, "test"],
-                                  cwd=work, text=True, timeout=45)
+                                  cwd=work, text=True, stderr=subprocess.PIPE, timeout=45)
     lines = [line for msg in json.loads(raw) for part in msg.get("content", [])
              for line in part.get("text", "").splitlines()]
     aliases = [m[1] for line in lines if (m := re.fullmatch(r"- `(\w+)` = `(.+)`", line))
@@ -80,39 +88,84 @@ def stage(root, work, options):
             raise ValueError(f"Cannot verify a unique staged catalog entry for {name}")
 
 
+def now():
+    return datetime.now(timezone.utc).isoformat(timespec="milliseconds")
+
+
+def read_failures(required, reads, commands):
+    """Describe missing evidence. Never grant credit from a diagnostic hint."""
+    if not required:
+        return {"control": "unexpected_read"} if reads else {}
+    failures = {}
+    for name in required:
+        full = [r for r in reads if name in r["skills"]]
+        early = [r for r in full if r["before_write"]]
+        if any(r["success"] for r in early):
+            continue
+        if early:
+            reason = "compound_failure" if any(r["compound"] for r in early) else "read_failed"
+        elif full:
+            reason = "late_read"
+        elif any(name in c["partial"] for c in commands):
+            reason = "partial_read"
+        else:
+            reason = "missing_read"
+        failures[name] = reason
+    return failures
+
+
 def score(events, required, bodies, output):
     """Observe the output file as events arrive. An event that also writes it is too late."""
-    reads = []
+    reads, commands = [], []
     first_write = None
     completed = False
+    invalid_event = False
     for event in events:
         if event["type"] == "turn.completed":
             completed = True
         if event["type"] != "item.completed":
             continue
         item = event["item"]
+        event_id = item["id"]
+        if not event_id:
+            invalid_event = True
+        if not re.fullmatch(r"(?:item_)?[0-9]+", str(event_id)):
+            event_id = "redacted"
         if first_write is None and output.exists():
-            first_write = item["id"]
+            first_write = event_id
         if item["type"] != "command_execution":
             continue
-        text = item.get("aggregated_output", "")
+        text = item.get("aggregated_output")
+        if not isinstance(text, str):
+            # A missing stream is inconclusive even for the no-read control.
+            invalid_event = True
+            text = ""
         hits = [name for name in BOTH if bodies[name] in text]
+        code = item.get("exit_code")
+        status = item.get("status")
+        success = type(code) is int and code == 0 and status == "completed"
+        detail = dict(event=event_id, observed_at=now(), before_write=first_write is None,
+                      exit_code=code if type(code) is int else None,
+                      status=status if status in ("completed", "failed", "cancelled", "in_progress") else None,
+                      success=success, skills=hits, **diagnose(item, bodies))
+        commands.append(detail)
         if hits:
-            success = item.get("exit_code") == 0 and item.get("status") == "completed"
-            reads.append({"event": item["id"], "skills": hits, "before_write": first_write is None,
-                          "success": success})
-    observed = {s for r in reads if r["before_write"] and r["success"] for s in r["skills"]}
-    passed = set(required) <= observed if required else not reads
-    return {"completed": completed, "first_write": first_write, "reads": reads,
-            "activation_passed": bool(completed and first_write and passed)}
+            reads.append(detail)
+    failures = read_failures(required, reads, commands)
+    if invalid_event:
+        failures["stream"] = "invalid_event"
+    return dict(completed=completed, first_write=first_write, reads=reads, commands=commands,
+                read_failures=failures, activation_passed=bool(completed and first_write and not failures))
 
 
 def execute(options, prompt, required, bodies, path):
     command = ["codex", "exec", *options, "--ephemeral", "--no-subagents",
                "--no-read-memories", "--web-search", "disabled", "--sandbox",
                "workspace-write", "--json", "-"]
-    with subprocess.Popen(command, cwd=path.parent, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                          stderr=subprocess.DEVNULL, text=True, encoding="utf-8") as child:
+    # Keep stderr off the event stream. Only fixed error labels leave this process.
+    with TemporaryFile() as errors, subprocess.Popen(
+            command, cwd=path.parent, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+            stderr=errors, text=True, encoding="utf-8") as child:
         timeout = Timer(1200, child.kill)
         timeout.start()
         try:
@@ -120,8 +173,11 @@ def execute(options, prompt, required, bodies, path):
             child.stdin.close()
             events = (json.loads(line) for line in child.stdout if line.strip())
             record = score(events, required, bodies, path)
-            if child.wait() != 0:
-                raise ValueError(f"Codex exited {child.returncode} or timed out")
+            code = child.wait()
+            errors.seek(0)
+            record.update(cli_exit=code, cli_errors=error_types(errors.read(65536).decode(errors="replace")))
+            if code:
+                record["error"] = "cli_failed" if timeout.is_alive() else "timeout"
             return record
         finally:
             if child.poll() is None:
@@ -129,9 +185,21 @@ def execute(options, prompt, required, bodies, path):
             timeout.cancel()
 
 
-def run_case(tag, destination, options, bodies):
-    required, request = CASES[tag]
-    prompt = request + (DELIVERY if required else "")
+def valid_artifact(text, required):
+    if required:
+        return bool(re.search(r"<(?:html|body|main)\b", text, re.I))
+    try:
+        data = json.loads(text)
+        return (isinstance(data, list) and sorted(data, key=lambda r: r["title"]) ==
+                [{"title": title, "servings": 2} for title in sorted(["白飯", "冷泡茶"])]
+                and all(type(row["servings"]) is int for row in data))
+    except (ValueError, KeyError, TypeError):
+        return False
+
+
+def run_case(tag, record, destination, options, bodies):
+    required = record["required"]
+    prompt = record["prompt"]
     if any(name in prompt for name in BOTH):
         raise ValueError("An implicit prompt names a target skill")
     output = "index.html" if required else "recipes.json"
@@ -140,62 +208,122 @@ def run_case(tag, destination, options, bodies):
         work = root / "site"
         work.mkdir()
         stage(root, work, options)
-        if tag != "calculator":
+        if record["case"] != "calculator":
             for filename, text in RECIPES.items():
                 (work / filename).write_text(text, encoding="utf-8")
         path = work / output
-        record = execute(options, prompt, required, bodies, path)
+        record.update(execute(options, prompt, required, bodies, path))
         if path.is_symlink() or not path.is_file():
-            raise ValueError(f"Missing regular output file {output}")
-        text = path.read_text(encoding="utf-8")
-        if required:
-            artifact_ok = bool(re.search(r"<(?:html|body|main)\b", text, re.I))
-        else:
-            data = json.loads(text)
-            artifact_ok = (sorted(data, key=lambda r: r["title"]) ==
-                           [{"title": title, "servings": 2} for title in sorted(["白飯", "冷泡茶"])]
-                           and all(type(row["servings"]) is int for row in data))
+            record["artifact_error"] = "missing_output"
+            return
+        raw = path.read_bytes()
+        record["output_sha256"] = sha256(raw).hexdigest()
+        try:
+            record["artifact_ok"] = valid_artifact(raw.decode("utf-8"), required)
+        except UnicodeDecodeError:
+            record["artifact_ok"] = False
+        if not record["artifact_ok"]:
+            record["artifact_error"] = "invalid_html" if required else "invalid_data"
         if destination:
-            (destination / tag).mkdir()
-            shutil.copyfile(path, destination / tag / output)
-        return dict(record, prompt=prompt, required=required, artifact_ok=artifact_ok,
-                    output_sha256=sha256(path.read_bytes()).hexdigest(),
-                    passed=record["activation_passed"] and artifact_ok)
+            (destination / tag / output).write_bytes(raw)
+
+
+def attempts():
+    # Retain all historical output paths, including the second handbook run.
+    for name in CASES:
+        if name != "repeat":
+            yield name, name, 1
+    for number in (2, 3):
+        for name, (required, _) in CASES.items():
+            if required == BOTH and name != "repeat":
+                tag = "repeat" if (name, number) == ("handbook", 2) else f"{name}_{number}"
+                yield tag, name, number
+
+
+def write_json(path, obj):
+    path.write_text(json.dumps(obj, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
+def check(job, destination, options, bodies):
+    tag, name, number = job
+    required, request = CASES[name]
+    record = dict(case=name, id=tag, attempt=number, started_at=now(), required=required,
+                  prompt=request + (DELIVERY if required else ""), activation_passed=False,
+                  artifact_ok=False, browser="not_run" if required else "not_applicable")
+    if destination:
+        (destination / tag).mkdir(mode=0o700)
+    try:
+        run_case(tag, record, destination, options, bodies)
+    except subprocess.TimeoutExpired:
+        record["error"] = "timeout"
+    except subprocess.CalledProcessError as exc:
+        record.update(error="setup_failed", cli_exit=exc.returncode, cli_errors=error_types(exc.stderr))
+    except (ValueError, KeyError, TypeError, OSError) as exc:
+        record["error"] = type(exc).__name__
+    record["passed"] = record["activation_passed"] and record["artifact_ok"] and "error" not in record
+    record["finished_at"] = now()
+    if destination:
+        write_json(destination / tag / "case.json", record)
+    print("PASS" if record["passed"] else "FAIL", tag, record.get("error") or
+          record.get("read_failures") or record.get("artifact_error") or "", flush=True)
+    return record
+
+
+def summarize(results):
+    def tally(rows):
+        return {"passed": sum(r["passed"] for r in rows), "total": len(rows)}
+
+    rows = list(results.values())
+    return {"first": tally([r for r in rows if r["attempt"] == 1]),
+            "repeats": tally([r for r in rows if r["attempt"] > 1]),
+            "total": tally(rows)}
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output-dir", type=Path, help="new directory for evidence and generated artifacts")
-    parser.add_argument("--jobs", type=int, choices=range(1, 9), default=1, help="concurrent sessions")
+    jobs = list(attempts())
+    parser.add_argument("--jobs", type=int, choices=range(1, len(jobs) + 1), default=1, help="concurrent sessions")
     args = parser.parse_args()
     if args.output_dir:
-        args.output_dir.mkdir(parents=True)
-    version = subprocess.check_output(["codex", "--version"], text=True).strip()
-    options = skill_overrides()
-    bodies = {s: (SKILLS / s / "SKILL.md").read_text(encoding="utf-8").strip() for s in BOTH}
-
-    def check(tag):
-        try:
-            record = run_case(tag, args.output_dir, options, bodies)
-        except subprocess.TimeoutExpired:
-            record = {"passed": False, "error": "Codex timed out"}
-        except subprocess.CalledProcessError as exc:
-            record = {"passed": False, "error": f"{exc.cmd[0]} {exc.cmd[1]} exited {exc.returncode}"}
-        except (ValueError, KeyError, TypeError, OSError) as exc:
-            record = {"passed": False, "error": str(exc)}
-        print("PASS" if record["passed"] else "FAIL", tag, record.get("error", record.get("reads")), flush=True)
-        return record
-
-    with ThreadPoolExecutor(args.jobs) as pool:
-        results = dict(zip(CASES, pool.map(check, CASES)))
+        args.output_dir.mkdir(mode=0o700, parents=True)
+    config = config_file()
+    before = snapshot(config)
     if args.output_dir:
-        hashes = {s: sha256((SKILLS / s / "SKILL.md").read_bytes()).hexdigest() for s in BOTH}
-        report = {"cli": version, "skill_sha256": hashes, "cases": results}
-        (args.output_dir / "results.json").write_text(json.dumps(report, ensure_ascii=False, indent=2)
-                                                      + "\n", encoding="utf-8")
-    total = sum(r["passed"] for r in results.values())
-    print(f"Codex web activation: {total}/{len(CASES)}")
-    return int(total != len(CASES))
+        write_json(args.output_dir / "config-before.json", before)
+    options = []
+    results = {}
+    report = {}
+    try:
+        if before["status"] not in ("ok", "missing"):
+            raise ValueError("Invalid config")
+        options = skill_overrides()
+        report["cli"] = subprocess.check_output(["codex", "--version"], text=True,
+                                                stderr=subprocess.PIPE, timeout=45).strip()
+        files = {s: (SKILLS / s / "SKILL.md").read_bytes() for s in BOTH}
+        bodies = {s: b.decode("utf-8").strip() for s, b in files.items()}
+        if not all(bodies.values()):
+            raise ValueError("Empty entrypoint")
+        report["skill_sha256"] = {s: sha256(b).hexdigest() for s, b in files.items()}
+    except (ValueError, OSError, subprocess.SubprocessError, TypeError, AttributeError):
+        report["error"] = "setup_failed"
+        print("FAIL setup (check config, Codex CLI and skill files)", file=sys.stderr)
+    else:
+        with ThreadPoolExecutor(args.jobs) as pool:
+            records = pool.map(lambda job: check(job, args.output_dir, options, bodies), jobs)
+            results = {r["id"]: r for r in records}
+    after = snapshot(config)
+    diff = changes(before, after)
+    summary = summarize(results)
+    report.update(cases=results, summary=summary,
+                  config=dict(before=before, after=after, changes=diff, duplicate_override=bool(options)))
+    if args.output_dir:
+        write_json(args.output_dir / "results.json", report)
+    if diff["changed"]:
+        print("Config changed during evaluation:", diff, file=sys.stderr)
+    for label, counts in summary.items():
+        print(f"Codex web activation ({label}): {counts['passed']}/{counts['total']}")
+    return int(summary["total"]["passed"] != len(jobs))
 
 
 if __name__ == "__main__":

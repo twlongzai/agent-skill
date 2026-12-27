@@ -72,13 +72,19 @@ Maintenance checks do not establish faster execution or better output from Astra
 
 The [joint guide](docs/mobile-web-skills.md) follows a reader from a search result to a calculator and back. Local filters can update as the reader types. Searches that wait for submission need a native form and a visible submit button. Both should wait for Chinese text composition to finish. On new mobile static sites, give navigation and primary actions at least 44 × 44 CSS px of touch space. Bundle required resources locally for direct file opening and test hosted offline access separately.
 
-To [test automatic selection in Codex](evals/README.md#test-both-web-skills-in-codex), use Python 3.11+, Git and a signed-in Codex CLI. This command runs eight real model sessions and consumes model usage.
+Read each required skill in a separate command before editing. Keep [Playwright discovery](evals/README.md#check-browser-behavior) separate from file reads. A missing package in a fresh project can make a combined command fail even when the skill text appeared in full.
+
+To [test automatic selection in Codex](evals/README.md#test-both-web-skills-in-codex), use Python 3.11+, Git and a signed-in Codex CLI. The live check uses **13 model sessions**. Choose a new output directory to keep evidence.
 
 ```bash
-python3 evals/check_web_activation.py
+python3 evals/check_web_activation.py --output-dir /tmp/mobile-web-results
 ```
 
-The runner stages the checkout in temporary projects. It checks full skill reads before implementation, including four mixed tasks and a data-only control. Run both suites below to verify the bundled code separately.
+The runner stages both skills in fresh projects. It reports seven first attempts and six repeats separately. Each of the three mixed tasks runs three times. Every attempt must pass. Only successful commands that return the full instructions before the first write count. The data-only control allows neither skill.
+
+The report separates read failures, tool diagnostics and invalid outputs. It includes redacted command summaries and a comparison of the active Codex configuration before and after the run. Duplicate skill overrides apply only to the test processes. The runner never writes the user configuration.
+
+Run `python3 -B -m unittest discover -s evals -p 'test_web*.py'` for the offline evaluation tests. Run both suites below for the bundled code. Verify the generated sites [in browsers](evals/README.md#check-browser-behavior) separately.
 
 ### Static Website Builder template checks
 

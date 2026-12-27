@@ -21,28 +21,67 @@ This checks names, descriptions, local resource links in each entrypoint, existi
 
 ## Test both web skills in Codex
 
-Run [the joint evaluation](check_web_activation.py) from the checkout with Python 3.11+, Git and a signed-in Codex CLI that supports `debug prompt-input` and JSONL execution events. It starts eight real model sessions. To keep the prompts, results and generated files, choose a new output directory.
+Run [the joint evaluation](check_web_activation.py) with Python 3.11+, Git and a signed-in Codex CLI that supports `debug prompt-input` and JSONL events. This uses **13 real model sessions**. Use a fresh directory to retain evidence. Omit `--output-dir` to discard the projects and reports.
 
 ```sh
 python3 evals/check_web_activation.py --jobs 2 --output-dir /tmp/mobile-web-results
 ```
 
-The default runs one session at a time and removes the temporary projects. Each project has a copy of both skills under `.agents/skills`. The runner hides same-name personal installations for the command, checks that each staged entry appears exactly once and leaves personal files in place. Other user settings and global instructions still apply. For a fair comparison, keep the same CLI, model, settings and catalog, and check for user instructions that force a skill.
+The default runs one session at a time. With concurrent sessions, attempt numbers follow the test plan, regardless of completion order. Each attempt starts a fresh project with both checkout skills in `.agents/skills`. Command-line overrides hide duplicate personal installations for those processes only. The runner checks each staged catalog entry appears exactly once. Other settings and global instructions still apply. To isolate them, select a separate, already authenticated `CODEX_HOME` for the command. Keep the CLI, model and catalog consistent when comparing runs.
 
-| Cases | Required reads before writing the result |
-| --- | --- |
-| Recipe handbook with a live filter and calculator, the same prompt again, a quiz with chapters, and an informal family request | Both skills, in either order |
-| Handbook with submitted search and a simple chapter index | `static-website-builder` |
-| Standalone calculator | `web-design-engineer` |
-| Extract data from the same recipes with Python | Neither |
+| Task | Attempts | Required reads before writing |
+| --- | ---: | --- |
+| Recipe handbook with a live filter and calculator | 3 | Both skills in either order |
+| Quiz with chapters | 3 | Both skills in either order |
+| Informal family request for a recipe tool | 3 | Both skills in either order |
+| Handbook with submitted search | 1 | `static-website-builder` |
+| Simple chapter index | 1 | `static-website-builder` |
+| Standalone calculator | 1 | `web-design-engineer` |
+| Extract recipe data with Python | 1 | Neither |
 
-Prompts omit both names. A successful command must return the complete matching `SKILL.md` text. The runner checks for the output file as each completed event arrives. A read must finish before the file appears. The runner records simultaneous and sequential reads separately. Extra consultations on single-skill tasks remain visible. The data control fails if either full text appears, even after writing or in a failed command. Missing evidence, incomplete sessions and missing outputs also fail the run.
+The prompts omit both names. The first seven attempts and the six repeats have separate totals. All 13 must pass. A repeat never replaces an earlier result. The original `repeat` directory still holds the second handbook attempt.
 
-Review `results.json` and the generated files separately. The runner checks for HTML output and compares the data control with the expected records. It does not execute generated HTML. Use the [joint checklist](../docs/mobile-web-skills.md) to test browser behavior. Keep observations from real devices separate from emulation.
+### Read the evidence
 
-When both skills appear in one command, the event cannot tell you which one led to the other. To check the reverse handoff separately, invoke only `$web-design-engineer` to review a brief. Put the chapter, Markdown and local delivery requirements in the brief alongside a quiz. Check that Codex reads `static-website-builder` after opening the brief and assigns the reading and interaction work correctly. Keep this explicit starting point out of the eight implicit cases.
+- `results.json` contains totals, each attempt and both skill hashes. Each case directory holds `case.json` and any regular output file. Use the attempt ID together with the event ID. Codex can reuse event IDs across sessions.
+- A command must return the entire matching `SKILL.md`, finish with status `completed` and exit with code 0. The output file must still be absent when the event arrives. A successful standalone retry before writing can establish the read. The earlier failure stays visible. Extra reads on single-skill tasks are recorded. The data control fails if either full text appears at any time, even in a failed command.
+- `read_failures` distinguishes missing evidence, partial text, late reads, failed reads, failed compound commands and unexpected control reads. A partial match uses the name in the skill header as a hint. A command summary cannot prove the exit status of each subcommand. Check `commands` for observed UTC times, action labels, status, exit code and error categories. A separate optional probe never earns read credit.
+- A missing or malformed artifact fails independently. The runner checks HTML structure at a basic level and compares the data control against the exact expected records. It leaves browser behavior unverified.
+- `config-before.json` records the initial snapshot of the active configuration. In `results.json`, `config` includes both snapshots, the per-field comparison, file hashes, modification times and whether duplicate overrides were used. Compare private field fingerprints only within the same run. The key is discarded. A change is reported without assigning a cause or restoring the file.
 
-Run `python3 -B evals/test_web_activation.py` to check the scoring logic offline. These tests cover both read orders, partial and late reads, failed commands and controls without using a model.
+Command summaries omit raw arguments and output. The generated files themselves are retained as produced. Review them before sharing.
+
+When both skills appear in one command, the event cannot establish which led to the other. To check the reverse handoff separately, invoke only `$web-design-engineer` to review a brief. Put the chapter, Markdown and local delivery requirements in the brief alongside a quiz. Check that Codex reads `static-website-builder` after opening the brief and assigns the reading and interaction work correctly. Exclude this explicit starting point from the implicit results.
+
+### Check browser behavior
+
+Use a trusted project harness or a directory where Playwright has already worked. Run the optional [package probe](probe_playwright.mjs) separately. It tries the supplied directory first, then the current directory. Omit `--from` to check just the current directory.
+
+```sh
+node evals/probe_playwright.mjs --from /path/to/test-project
+```
+
+The probe only resolves `playwright` or `@playwright/test`. It installs nothing and reports `available: false` on a lookup miss. Required browser checks still need to run. Missing engines or skipped checks fail the [maintenance suites](../README.md#verification-and-limitations).
+
+Review the generated sites before running them. Use a separate browser harness to exercise the [reader's journey](../docs/mobile-web-skills.md) and each prompt's specific acceptance criteria. Record one observation per site and engine, with the attempt ID, engine, SHA-256 of the tested HTML bytes and a Boolean pass result. For example, each entry in the JSON array has this shape.
+
+```json
+{"tag":"quiz_2","engine":"webkit","sha256":"<64 hex digits>","pass":true,"tests":{"retry":true,"return":true}}
+```
+
+[Check the evidence](check_web_flows.py) against the saved run without executing the sites again.
+
+```sh
+python3 evals/check_web_flows.py /tmp/mobile-web-results /tmp/browser-results.json
+```
+
+The checker requires all 12 websites in both `chromium` and `webkit`. It distinguishes missing checks, changed files, stale evidence and failed interactions. Every supplied check in `tests` must be true. Browser success cannot override a failed activation. Report physical device tests separately from emulation.
+
+Run the offline regression tests without invoking Codex.
+
+```sh
+python3 -B -m unittest discover -s evals -p 'test_web*.py'
+```
 
 ## Check the work itself
 

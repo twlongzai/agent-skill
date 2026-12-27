@@ -5,6 +5,8 @@ description: "Builds and maintains text-first static websites for docs, tutorial
 
 # Static Website Builder
 
+Before editing, use a separate command to read each required `SKILL.md` in full. Keep skill and reference reads separate from environment checks, including Playwright discovery. Reuse successful reads. If a combined command fails, repeat the read alone and check its exit status.
+
 Identify the source of truth, affected pages, reading order, locales and how readers open the site. Inspect nearby HTML, styles and shared components. Keep the existing generator, framework and design system. For a new site, default to HTML, CSS and JavaScript with local dependencies. Introduce build tools, frameworks or CDNs only when already used or requested.
 
 For advice or review alone, return the affected paths, proposed changes and a way to verify them. Leave files untouched.
@@ -29,7 +31,7 @@ Preserve facts, names, commands, paths, APIs, code and fence labels. Use visuals
 
 ## Verify the reader's path
 
-Choose [checks](references/verification.md) for the actual opening mode. In the starter, `pages` drives navigation and the pager. Update `searchIndex` separately. For `file://`, keep Markdown and search data inline and test without a server.
+Choose [checks](references/verification.md) for the actual opening mode. Prefer the project's browser harness or a verified Playwright installation. In the starter, `pages` drives navigation and the pager. Update `searchIndex` separately. For `file://`, keep Markdown and search data inline and test without a server.
 
 Check the changed page and relevant project tests. For new sites or shared changes, follow affected routes, inspect each distinct shell at desktop and mobile widths, and exercise navigation, focus and relevant failure paths. Run `scripts/check-template.cjs` only on trusted copies of the bundled template. It executes site code.
 
