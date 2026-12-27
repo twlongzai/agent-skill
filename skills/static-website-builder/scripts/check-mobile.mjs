@@ -56,6 +56,13 @@ async function expand(page) {
   await settled(page);
 }
 
+async function tapTopResult(page, href) {
+  const results = page.locator('#site-search-results .site-search-result');
+  // Check ranking separately so a matching link lower in the list cannot pass.
+  assert.equal(await results.first().getAttribute('href'), href);
+  await results.and(page.locator(`a[href="${href}"]`)).tap();
+}
+
 async function checkWidth(page) {
   const { width } = page.viewportSize();
   const [client, scroll] = await page.evaluate(() => [document.documentElement.clientWidth, document.documentElement.scrollWidth]);
@@ -112,7 +119,7 @@ for (const [engine, device] of [['chromium', 'Pixel 5'], ['webkit', 'iPhone 13']
         assert.equal(await dialog.count(), 1);
         assert.equal(await dialog.getAttribute('aria-modal'), 'true');
         assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
-        const close = dialog.getByRole('button', { name: '關閉選單' });
+        const close = dialog.getByRole('button', { name: '關閉選單', exact: true });
         assert.ok(await close.evaluate(el => document.activeElement === el));
         await toggle.evaluate(el => el.focus());
         assert.ok(await close.evaluate(el => document.activeElement === el), 'Background took focus');
@@ -231,7 +238,7 @@ for (const [engine, device] of [['chromium', 'Pixel 5'], ['webkit', 'iPhone 13']
         assert.equal(await page.locator('html').getAttribute('lang'), 'en');
         await expand(page);
         await page.getByRole('searchbox').fill('Code and Tables');
-        await page.locator('.site-search-result').first().tap();
+        await tapTopResult(page, 'markdown.html#code-and-tables');
         await page.waitForURL(base + 'en/markdown.html#code-and-tables');
         await page.locator('pre code .token').first().waitFor();
         await checkWidth(page);
@@ -255,7 +262,7 @@ for (const [engine, device] of [['chromium', 'Pixel 5'], ['webkit', 'iPhone 13']
       await page.getByRole('searchbox').fill('程式碼');
       const release = await holdArticle(page);
       try {
-        await page.locator('.site-search-result').first().tap();
+        await tapTopResult(page, 'markdown.html#程式碼與表格');
         await page.waitForURL('**/markdown.html#*');
         assert.equal(await page.locator('#程式碼與表格').count(), 0);
       } finally { release(); }
@@ -321,7 +328,7 @@ for (const [engine, device] of [['chromium', 'Pixel 5'], ['webkit', 'iPhone 13']
       await page.getByRole('searchbox').fill('程式碼');
       await page.locator('.site-search-result').tap({ trial: true });
       await page.locator('.language-switcher a[hreflang="en"]').tap({ trial: true });
-      await page.getByRole('button', { name: '關閉選單' }).tap();
+      await page.getByRole('button', { name: '關閉選單', exact: true }).tap();
     });
 
     it('retains desktop sidebar preferences, panel toggles and page order', async t => {
@@ -329,7 +336,7 @@ for (const [engine, device] of [['chromium', 'Pixel 5'], ['webkit', 'iPhone 13']
       await page.goto(origin + 'en/page.html');
       const toggle = page.locator('.sidebar-toggle');
       assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
-      const panel = page.getByRole('button', { name: /On this page/i });
+      const panel = page.getByRole('button', { name: 'On this page', exact: true });
       await panel.click();
       assert.ok(await page.locator('#site-page-sections').isHidden());
       await panel.click();

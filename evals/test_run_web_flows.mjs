@@ -6,7 +6,13 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 
-import { quizHint, readSites, riceAmounts } from './run_web_flows.mjs';
+import { hasNewMessage, quizHint, readSites, riceAmounts } from './run_web_flows.mjs';
+
+test('an existing alert cannot stand in for a new validation error', () => {
+  const valid = ['離線模式', ''];
+  assert.equal(hasNewMessage(valid, ['離線模式', ' ']), false);
+  assert.equal(hasNewMessage(valid, ['離線模式', '請輸入 1 到 8 的整數']), true);
+});
 
 test('quiz feedback must change after a wrong answer without showing success', () => {
   const initial = ['第一章', ''];

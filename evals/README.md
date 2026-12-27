@@ -91,6 +91,12 @@ node evals/run_web_flows.mjs /tmp/mobile-web-results /tmp/browser-results.json -
 
 The harness verifies the HTML hashes, opens isolated copies, blocks external requests and exercises the [reader's journey](../docs/mobile-web-skills.md). It checks portrait, landscape and 320 px layouts, chapter navigation, synthetic Chinese composition, zero and multiple results, quantities for one to eight servings, validation, corrections and quiz retries. Inspect the separate `observations` for keyboard focus, full-width digits and preservation of the previous result. These extra observations cannot override a required check. When a generated site uses a different control or label, inspect the page and the failing locator before attributing a failure to the product.
 
+For manual search, the harness taps the submit button named `搜尋` in the search field's form. If multiple visible controls qualify, the flow fails with `ambiguous_control`. Run the [control tests](check_web_controls.mjs) with the same Playwright project to check similar labels, form ownership and duplicate controls in both engines.
+
+```sh
+node evals/check_web_controls.mjs --from /path/to/test-project
+```
+
 An independent harness can supply the same JSON array. Record one observation per site and engine, with the attempt ID, engine, SHA-256 of the tested HTML bytes and a Boolean pass result. For example, each entry has this shape.
 
 ```json

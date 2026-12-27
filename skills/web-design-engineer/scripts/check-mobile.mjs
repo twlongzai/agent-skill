@@ -70,12 +70,12 @@ for (const [engine, device] of [['chromium', 'Pixel 5'], ['webkit', 'iPhone 13']
       page.on('pageerror', e => errors.push(e.message));
       t.after(() => assert.deepEqual(errors, []));
       await page.goto(fixture);
-      const field = page.getByLabel('書名關鍵字');
+      const field = page.getByLabel('書名關鍵字', { exact: true });
       const find = async term => {
         await field.fill(term);
         await page.getByRole('button', { name: '查詢', exact: true }).tap();
       };
-      return { page, field, find, save: page.getByRole('button', { name: '加入書單' }) };
+      return { page, field, find, save: page.getByRole('button', { name: '加入書單', exact: true }) };
     }
 
     it('uses touch in the standalone fixture and keeps the task usable after resizing', async t => {
@@ -152,7 +152,7 @@ for (const [engine, device] of [['chromium', 'Pixel 5'], ['webkit', 'iPhone 13']
       await respond(page, 0, null, 503);
       await page.getByText('查詢失敗，請再試一次。').waitFor();
       assert.equal(await field.inputValue(), '山');
-      await page.getByRole('button', { name: '重試' }).tap();
+      await page.getByRole('button', { name: '重試', exact: true }).tap();
       assert.equal(await page.evaluate(() => calls[1].value), '山');
       await respond(page, 1, '山中小路');
       await page.getByText('山中小路', { exact: true }).waitFor();

@@ -44,7 +44,11 @@ export function riceAmounts(text, people) {
 
 export function quizHint(before, after) {
   return !after.some(text => text.includes('答對了')) &&
-    after.some(text => text.trim() && !before.includes(text));
+    hasNewMessage(before, after);
+}
+
+export function hasNewMessage(before, after) {
+  return after.some(text => text.trim() && !before.includes(text));
 }
 
 async function viewport(page, mode, tests) {
@@ -72,33 +76,79 @@ async function compose(field, value, checkState, tests) {
   }
 }
 
+// Keep locators strict. A second visible match is a failed check, never a tie
+// to break by document order. Resolve form ownership again after navigation.
+export function webControls(page, kind) {
+  const action = name => page.getByRole('button', { name })
+    .or(page.getByRole('link', { name })).filter({ visible: true })
+    .and(page.locator(':not(button[type=reset],input[type=reset])'));
+  const menuName = /^\s*(?:開啟|打開|展開|回到?)?(?:食譜目錄|章節目錄|目錄|章節列表)\s*$/;
+  // A native details summary isn't exposed as a button on every engine.
+  const summary = page.locator('summary:visible');
+  const menu = action(menuName).or(summary.and(page.getByLabel(menuName)))
+    .or(page.locator('summary:visible:not([aria-label],[aria-labelledby])').filter({ hasText: menuName }));
+  const title = name => new RegExp('^(?:第?\\s*[0-9一二]+\\s*章?\\s*[.、]?\\s*)?' + name + '\\s*(?:[↓→›✓]|閱讀中)?$');
+  const chapter = name => action(title(name));
+  // Hidden from the accessibility tree does not mean hidden on screen. A
+  // filtered-out chapter must also disappear visually, even with extra text.
+  const chapterHidden = async name => await chapter(name).count() === 0 &&
+    await page.locator('a:visible,button:visible').filter({ hasText: name, hasNotText: /上一章|下一章/ }).count() === 0;
+  const entries = page.locator(':is(#results,.results,[id*=result i],[aria-label*=搜尋結果],[id*=match i]) a:visible');
+  const match = name => entries.and(page.getByRole('link', { name: title(name) }));
+  const search = page.locator('input[type=search]:visible,input[role=searchbox]:visible');
+  const query = kind === 'handbook'
+    ? search.or(page.getByRole('textbox', { name: /^(搜尋|搜索)食材$/ })
+      .and(page.locator('input:not([type]):visible,input[type=text]:visible')))
+    : search;
+  const number = page.locator('input:is([inputmode=numeric],[inputmode=decimal],[type=number]):visible');
+
+  async function formButton(field, name, submitOnly = false) {
+    const owner = await field.evaluate(input => input.form && CSS.escape(input.form.id));
+    const button = page.getByRole('button', { name, exact: true }).filter({ visible: true });
+    const candidates = button.and(page.locator(submitOnly
+      ? 'button:not([type=button],[type=reset]),input[type=submit]'
+      : ':not(button[type=reset],input[type=reset])'));
+    if (owner === null) {
+      if (submitOnly) throw new Error('Search field has no form');
+      return candidates.and(page.locator(':not(form *):not([form])'));
+    }
+    // An explicit form attribute overrides the nearest ancestor form.
+    const form = owner ? page.locator('form#' + owner) : page.locator('form').filter({ has: field });
+    const descendants = form.locator(':not([form])');
+    const scope = owner ? descendants.or(page.locator('[form="' + owner + '"]')) : descendants;
+    return candidates.and(scope);
+  }
+
+  return {
+    chapter, chapterHidden, entries, match, menu, query, number,
+    openSearch: action(/^(?:開啟|打開|展開)?(?:搜尋|搜索)(?:食材)?$/)
+      .and(page.locator(':not(input[type=submit],button[type=submit],button:is(form *,[form]):not([type]))')),
+    previous: action(/^[←‹]?\s*上一章(?:\s*[,，:：]?\s*白飯)?$/),
+    next: action(/^下一章(?:\s*[,，:：]?\s*冷泡茶)?\s*[→›]?$/),
+    start: action(/^(?:進入|開始|課後|隨堂)?(?:小考|答題)$/),
+    back: action(/^[←‹]?\s*(?:回到|返回|回)課文$/),
+    submitSearch: () => formButton(query, '搜尋', true),
+    check: () => formButton(number, '檢查'),
+    convert: () => formButton(number, '換算'),
+  };
+}
+
 async function exercise(page, kind, tests, observations) {
   const text = async () => (await page.locator('body').innerText()).replace(/\s+/g, '');
   const settle = async () => page.waitForTimeout(250);
   const tap = async target => { await target.tap(); await settle(); };
-  const action = name => page.locator('a:visible,button:visible,summary:visible').filter({ hasText: name }).first();
-  const button = name => page.getByRole('button', { name }).first();
-  const chapter = name => page.locator('a:visible,button:visible').filter({
-    hasText: name, hasNotText: /上一章|下一章/,
-  }).first();
-  const openMenu = async () => {
-    const toggle = page.locator('summary:visible,button[aria-label*=目錄]:visible').first();
-    await tap(await toggle.isVisible() ? toggle : action(/目錄|章節列表/));
-  };
+  const controls = webControls(page, kind);
+  const { chapter, menu, query, number, entries, match } = controls;
   const enter = async (name, label) => {
-    if (!await chapter(name).isVisible()) await openMenu();
+    if (!await chapter(name).isVisible()) await tap(menu);
     await tap(chapter(name));
     tests[label] = (await text()).includes(name === '白飯' ? '洗米後加水煮熟' : '加水冷藏');
   };
-  const query = page.locator('input[type=search]:visible,input[role=searchbox]:visible').first();
   const showSearch = async () => {
     if (!await query.isVisible()) {
-      const toggle = button(/搜尋|搜索/);
-      if (await toggle.isVisible()) await tap(toggle);
-      else await openMenu();
+      await tap(await controls.openSearch.isVisible() ? controls.openSearch : menu);
     }
   };
-  const number = page.locator('input:is([inputmode=numeric],[inputmode=decimal],[type=number]):visible').first();
 
   if (kind === 'simple') {
     const original = await text();
@@ -130,24 +180,23 @@ async function exercise(page, kind, tests, observations) {
 
   if (kind === 'manual' || kind === 'quiz') {
     await enter('白飯', 'open rice');
-    await tap(action('下一章'));
+    await tap(controls.next);
     tests['next chapter'] = (await text()).includes('加水冷藏');
-    await tap(action('上一章'));
+    await tap(controls.previous);
     tests['previous chapter'] = (await text()).includes('洗米後加水煮熟');
   }
   if (kind === 'quiz') {
-    if (!await number.isVisible()) await tap(action(/小考|答題/));
-    const submit = button(/檢查/);
+    if (!await number.isVisible()) await tap(controls.start);
     const feedback = page.locator(':is([role=alert],[role=status],#feedback,.feedback,#correct,#error,[aria-live]):visible');
     await number.fill('10');
     const initial = await feedback.allInnerTexts();
-    await tap(submit);
+    await tap(await controls.check());
     tests['hint and retry'] = quizHint(initial, await feedback.allInnerTexts()) &&
       !(await text()).includes('答對了') && await number.isEditable();
     await number.fill('1000');
-    await tap(submit);
+    await tap(await controls.check());
     tests['correct retry'] = (await feedback.allInnerTexts()).some(message => message.includes('答對了'));
-    await tap(action(/回到課文|返回課文|回課文/));
+    await tap(controls.back);
     tests['back to lesson'] = (await text()).includes('洗米後加水煮熟');
     return;
   }
@@ -156,24 +205,22 @@ async function exercise(page, kind, tests, observations) {
     tests['native named search and submit'] = await query.evaluate(input =>
       input.type === 'search' && !!input.name && !!input.form &&
       [...input.form.elements].some(element => element.type === 'submit'));
-    const entries = page.locator(':is(#results,.results,[id*=result i],[aria-label*=搜尋結果],[id*=match i]) a:visible');
-    const match = name => entries.filter({ hasText: name }).first();
-    const submit = page.locator('form').filter({ has: query }).getByRole('button', { name: /搜尋/ }).first();
     await compose(query, '茶葉', async () => await entries.count() === 0, tests);
     await query.press('Enter');
     await settle();
-    tests['tea only'] = await match('冷泡茶').isVisible() && !await match('白飯').isVisible();
+    tests['tea only'] = await entries.count() === 1 && await match('冷泡茶').isVisible() &&
+      await entries.filter({ hasText: '白飯' }).count() === 0;
     await tap(match('冷泡茶'));
     tests['keyboard search'] = (await text()).includes('加水冷藏');
     await showSearch();
     await query.fill('水');
-    await tap(submit);
-    tests['two results'] = await match('冷泡茶').isVisible() && await match('白飯').isVisible();
+    await tap(await controls.submitSearch());
+    tests['two results'] = await entries.count() === 2 && await match('冷泡茶').isVisible() && await match('白飯').isVisible();
     await query.fill('豆腐');
-    await tap(submit);
+    await tap(await controls.submitSearch());
     tests['zero results'] = await entries.count() === 0;
     await query.fill('白米');
-    await tap(submit);
+    await tap(await controls.submitSearch());
     await tap(match('白飯'));
     tests['button search'] = (await text()).includes('洗米後加水煮熟');
     return;
@@ -183,8 +230,8 @@ async function exercise(page, kind, tests, observations) {
     await enter('冷泡茶', 'open tea');
     if (kind === 'handbook') {
       await showSearch();
-      const matches = async (rice, tea) => await chapter('白飯').isVisible() === rice &&
-        await chapter('冷泡茶').isVisible() === tea;
+      const shown = (name, expected) => expected ? chapter(name).isVisible() : controls.chapterHidden(name);
+      const matches = async (rice, tea) => await shown('白飯', rice) && await shown('冷泡茶', tea);
       await compose(query, '白米', composing => matches(true, composing), tests);
       await query.fill('豆腐');
       await page.waitForTimeout(420);
@@ -206,18 +253,18 @@ async function exercise(page, kind, tests, observations) {
     } else {
       await number.fill(value);
     }
-    await tap(button(/換算/));
+    await tap(await controls.convert());
     return text();
   };
-  const error = page.locator('[role=alert]:visible,.error:visible,[id*=error i]:visible,[aria-invalid=true] ~ p:visible')
-    .filter({ hasText: /\S/ }).first();
+  const errors = page.locator('[role=alert]:visible,.error:visible,[id*=error i]:visible,[aria-invalid=true] ~ p:visible');
   for (const count of [1, 2, 3, 5, 6, 7, 8, 4]) {
     tests['servings ' + count] = riceAmounts(await convert(String(count)), count);
   }
+  const validMessages = await errors.allInnerTexts();
   for (const value of ['9', '', '2.5', '0']) {
     const label = JSON.stringify(value);
     const result = await convert(value);
-    tests['error and input ' + label] = await error.isVisible() && !!(await error.innerText()).trim() &&
+    tests['error and input ' + label] = hasNewMessage(validMessages, await errors.allInnerTexts()) &&
       await number.inputValue() === value;
     observations['kept last result ' + label] = riceAmounts(result, 4);
   }
@@ -274,7 +321,8 @@ async function inspect(browser, engine, pw, site) {
   } catch (error) {
     tests.complete = false;
     // No raw HTML, local paths or page messages in the saved evidence.
-    row.error = error.name === 'TimeoutError' ? 'timeout' : 'browser_error';
+    row.error = error.name === 'TimeoutError' ? 'timeout' :
+      error.message.includes('strict mode violation') ? 'ambiguous_control' : 'browser_error';
     console.error(engine, tag, row.error, 'after', Object.keys(tests).at(-2) || 'navigation');
   } finally {
     await context.close();
