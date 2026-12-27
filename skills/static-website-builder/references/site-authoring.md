@@ -1,6 +1,6 @@
 # New Sites and Template Setup
 
-Read this when creating a site or changing its shared structure. These are defaults for a new text-first site, not required migrations for an existing site. Preserve the requested scope and stronger repository conventions. For a local edit, use the entrypoint and inspect only affected files.
+Read this when creating a site or changing its shared structure. These are defaults for a new text-first site, not required migrations for an existing site. Preserve the requested scope and stronger repository conventions. For a local edit, read the [design system](design-system.md) and tokens first, then inspect the affected files.
 
 Jump to [working order](#working-order), [folder structure](#recommended-folder-shape) or [template setup](#reusable-template).
 
@@ -12,6 +12,7 @@ Jump to [working order](#working-order), [folder structure](#recommended-folder-
    - Keep the same page ids and reading order across locales unless the user explicitly asks for locale-specific structure.
 3. Before substantial edits, briefly describe the palette, typography, layout, navigation, shared components and planned verification.
 4. Build the shared site assets before the page content:
+   - `design-tokens.css` for the shared design roles, imported by `site.css` and linked directly by the language chooser.
    - `site.css` for layout, typography, responsive rules, dark mode, component states, code blocks, fixed top-bar behavior, and syntax-token color themes.
    - `site-init.js` for pre-render layout state, such as sidebar visibility, and `window.Prism.manual = true` when PrismJS is used.
    - `site-components.js` for shared sidebar, top bar, footer, homepage index, site search, previous/next navigation, optional Markdown rendering, and syntax-highlighting hooks.
@@ -21,13 +22,13 @@ Jump to [working order](#working-order), [folder structure](#recommended-folder-
    - In the sidebar, render the current page's section links before the full site page list.
    - Use two accordion panels. Let them scroll independently where space permits and [scroll together](mobile-reading.md#fit-the-available-height) when height is limited.
    - For multilingual sites, render the language switcher after the full site page list, visually below the `SITE PAGES` sidebar panel.
-   - Keep the top bar fixed to the viewport top while the page scrolls. The menu toggle and current page title must remain visible on desktop and mobile. Offset the content and anchor scroll padding by the top-bar height so headings are not hidden under the fixed bar.
+   - Keep the top bar fixed to the viewport top while the page scrolls. The menu toggle and current page title must remain visible on desktop, tablet and phone. Offset the content and anchor scroll padding by the top-bar height so headings are not hidden under the fixed bar.
    - Keep each sidebar panel heading sticky while its panel body scrolls.
    - When a sidebar accordion panel is collapsed, collapse the panel body and the scroll region it occupied. The panel should shrink to its heading only, and the following panel should move up without leaving a blank reserved area.
    - In the homepage file index, render only `Page` entries and `Markdown` support files.
    - Keep the whole-site search index inline in `site-components.js` so search works from `file://` without `fetch()`, servers, CDNs, or build tooling.
 5. Keep content pages lean. They should contain metadata, shared component mounts, and the page's article content only.
-6. Verify the result in a browser at desktop and mobile widths. Check the console, navigation links, sidebar toggle, previous/next flow, search, and text overflow. For phones, [check the reading flow](verification.md#phone-checks) in portrait and landscape.
+6. Render, inspect and [repair](design-system.md#render-inspect-repair-and-repeat) at desktop, tablet and phone widths. Check the console, navigation links, sidebar toggle, previous/next flow, search, and text overflow. For phones, [check the reading flow](verification.md#phone-checks) in portrait and landscape.
 
 ## Recommended Folder Shape
 
@@ -54,12 +55,13 @@ site-folder/
 |   `-- prismjs/
 |       |-- LICENSE
 |       `-- prism-nearloop.min.js
+|-- design-tokens.css
 |-- site.css
 |-- site-init.js
 `-- site-components.js
 ```
 
-Optional content files may stay in the relevant locale folder. By default, each localized homepage lists only site pages and Markdown support files for that locale. Do not list shared component files such as `site.css`, `site-init.js`, `site-components.js`, or vendored libraries in the homepage file index.
+Optional content files may stay in the relevant locale folder. By default, each localized homepage lists only site pages and Markdown support files for that locale. Do not list shared component files such as `design-tokens.css`, `site.css`, `site-init.js`, `site-components.js`, or vendored libraries in the homepage file index.
 
 ## Reusable Template
 
@@ -69,6 +71,7 @@ Use `assets/static-site-template/` when starting from scratch or when the existi
 - `en/index.html` and `zh-TW/index.html`: localized homepage shells with file index and reading order mounts.
 - `en/page.html` and `zh-TW/page.html`: generic localized content-page shells.
 - `en/markdown.html` and `zh-TW/markdown.html`: localized Markdown-rendered page shells.
+- [Shared design tokens](../assets/static-site-template/design-tokens.css) for the language chooser and every locale.
 - `site.css`: text-first documentation layout with left sidebar, fixed top bar, responsive drawer, cards, tables, code blocks, pager, dark mode, and reduced-motion handling.
 - `site-init.js`: applies initial sidebar state before CSS paints.
 - `site-components.js`: locale-keyed shared components, framework strings, page order, support files, inline search indexes, Markdown rendering helpers, and syntax-highlighting hooks.

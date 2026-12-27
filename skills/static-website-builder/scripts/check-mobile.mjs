@@ -167,13 +167,49 @@ for (const [engine, device] of [['chromium', 'Pixel 5'], ['webkit', 'iPhone 13']
       assert.equal(await page.locator('.sidebar-toggle').getAttribute('aria-expanded'), 'false');
     });
 
-    it('keeps 44px touch targets even when a wide phone uses the desktop layout', async t => {
+    it('applies the reading grid and switches from drawer to sidebar at the token breakpoints', async t => {
+      const page = await open(t, { isMobile: false, hasTouch: false, reducedMotion: 'reduce' });
+      await page.goto(template + 'en/page.html');
+      for (const [width, columns, margin, title] of [
+        [639, 4, 16, 32], [640, 8, 24, 36], [1023, 8, 24, 36], [1024, 12, 32, 40],
+      ]) {
+        await page.setViewportSize({ width, height: 900 });
+        const desktop = width >= 1024;
+        await page.locator(`.sidebar-toggle[aria-expanded="${desktop}"]`).waitFor();
+        await checkWidth(page);
+        const layout = await page.evaluate(() => {
+          const root = getComputedStyle(document.documentElement);
+          const token = name => root.getPropertyValue(name).trim();
+          return {
+            breakpoints: [token('--breakpoint-tablet'), token('--breakpoint-desktop')],
+            columns: token('--grid-columns'), margin: token('--grid-margin'),
+            title: getComputedStyle(document.querySelector('h1')).fontSize,
+            readingWidth: parseFloat(token('--reading-width')) * parseFloat(root.fontSize),
+            left: document.querySelector('main').getBoundingClientRect().left,
+            sidebarWidth: document.querySelector('.layout-sidebar').getBoundingClientRect().width,
+          };
+        });
+        assert.deepEqual(layout.breakpoints, ['640px', '1024px']);
+        assert.equal(layout.columns, String(columns));
+        assert.equal(layout.margin, margin + 'px');
+        assert.equal(layout.title, title + 'px');
+        assert.equal(await page.locator('.layout-sidebar').isVisible(), desktop);
+        const sidebar = desktop ? layout.sidebarWidth : 0;
+        const inset = Math.max(margin, (width - sidebar - layout.readingWidth) / 2);
+        assert.equal(layout.left, sidebar + inset, 'Reading column misaligned at ' + width + 'px');
+      }
+      // An override catches literal values that happen to match the default scale.
+      await page.addStyleTag({ content: ':root { --type-title: 37px }' });
+      assert.equal(await page.locator('h1').evaluate(el => getComputedStyle(el).fontSize), '37px');
+    });
+
+    it('keeps 44px touch targets across drawer and desktop layouts', async t => {
       const page = await open(t);
       await page.goto(origin + 'en/page.html');
       await expand(page);
-      for (const width of [page.viewportSize().width, 932]) {
+      for (const width of [page.viewportSize().width, 932, 1024]) {
         await page.setViewportSize({ width, height: 430 });
-        await page.waitForFunction(isWide => document.querySelector('.page-wrapper').inert !== isWide, width > 900);
+        await page.waitForFunction(isWide => document.querySelector('.page-wrapper').inert !== isWide, width >= 1024);
         await settled(page);
         assert.ok(await page.getByRole('searchbox').isVisible());
         const controls = page.locator('.sidebar-toggle, .layout-sidebar :is(a, button, input):visible');
@@ -264,8 +300,12 @@ for (const [engine, device] of [['chromium', 'Pixel 5'], ['webkit', 'iPhone 13']
       try {
         await tapTopResult(page, 'markdown.html#程式碼與表格');
         await page.waitForURL('**/markdown.html#*');
+        await page.locator('.markdown-status').waitFor();
+        assert.equal(await page.locator('.page-nav, .page-footer').count(), 0, 'Trailing controls would move on load');
         assert.equal(await page.locator('#程式碼與表格').count(), 0);
       } finally { release(); }
+      await page.locator('.page-nav').waitFor();
+      await page.locator('.page-footer').waitFor();
       await page.waitForFunction(() => {
         const r = document.getElementById('程式碼與表格')?.getBoundingClientRect();
         return r && r.top >= document.querySelector('.menu-bar').getBoundingClientRect().bottom && r.bottom <= innerHeight;
@@ -318,6 +358,12 @@ for (const [engine, device] of [['chromium', 'Pixel 5'], ['webkit', 'iPhone 13']
       await page.locator('article table').waitFor();
       await page.addStyleTag({ content: 'html { font-size: 200% }' });
       await checkWidth(page);
+      const region = page.locator('.table-scroll');
+      await page.locator('.table-scroll[tabindex="0"]').waitFor();
+      assert.ok(await region.evaluate(el => {
+        el.scrollLeft = 48;
+        return el.scrollLeft > 0;
+      }), 'A wide Markdown table should scroll within its own region');
       assert.ok(await page.evaluate(() => {
         const rgb = getComputedStyle(document.body).backgroundColor.match(/\d+/g).map(Number);
         return rgb.slice(0, 3).every(n => n < 128);

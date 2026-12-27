@@ -12,6 +12,8 @@ from pathlib import Path
 import re
 import sys
 
+from sync_web_design import check_web_design
+
 try:
     import yaml
 except ImportError:
@@ -101,6 +103,7 @@ def main():
     mode.add_argument("--blind", action="store_true", help="export catalog and prompts without labels or rubrics")
     mode.add_argument("--score", type=Path, help="score JSON mapping prompt keys to selected skill name arrays")
     args = parser.parse_args()
+    check_web_design()
     catalog = read_catalog()
     cases = read_cases(catalog)
     if args.blind:

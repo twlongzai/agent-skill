@@ -3,24 +3,85 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>書名查詢 · 行動版測試</title>
+<link rel="stylesheet" href="design-tokens.css">
 <style>
   * { box-sizing: border-box; }
-  body { margin: 0; background: #f6f5ef; color: #152d29; font: 1rem/1.6 system-ui, sans-serif; }
-  main {
-    margin: auto; max-width: 32rem; padding: 1.25rem;
-    padding-top: max(1.25rem, env(safe-area-inset-top));
-    padding-bottom: max(1.25rem, env(safe-area-inset-bottom));
-    padding-inline: max(1.25rem, env(safe-area-inset-left)) max(1.25rem, env(safe-area-inset-right));
+  body {
+    margin: 0;
+    background: var(--sidebar-bg);
+    color: var(--text);
+    font: var(--type-body)/var(--leading-body) var(--font-sans);
+    padding: var(--space-32) var(--grid-margin);
+    padding-top: max(var(--space-32), env(safe-area-inset-top));
+    padding-bottom: max(var(--space-32), env(safe-area-inset-bottom));
+    padding-inline: max(var(--grid-margin), env(safe-area-inset-left)) max(var(--grid-margin), env(safe-area-inset-right));
   }
-  h1 { font-size: 1.6rem; margin: .4rem 0; }
-  form { margin-block: 1.5rem; }
-  label { font-weight: 600; }
-  button, input { font: inherit; border-radius: .5rem; min-height: 48px; width: 100%; padding: .6rem 1rem; }
-  input { margin-block: .4rem .8rem; border: 1px solid #5b726b; background: white; color: inherit; }
-  button { border: 0; background: #10564d; color: white; font-weight: 600; }
-  button:disabled { background: #576e69; }
-  :focus-visible { outline: 3px solid #b84417; outline-offset: 3px; }
-  #result { border-top: 1px solid #a2b6aa; padding-top: 1rem; overflow-wrap: anywhere; }
+  main {
+    margin: auto;
+    max-width: var(--form-width);
+    overflow-wrap: anywhere;
+  }
+  h1 {
+    margin: 0 0 var(--space-8);
+    font-size: var(--type-title);
+    font-weight: var(--weight-bold);
+    line-height: var(--leading-title);
+  }
+  p { margin: 0; color: var(--muted); text-wrap: balance; }
+  form {
+    display: grid;
+    gap: var(--space-8) var(--space-12);
+    grid-template-columns: minmax(0, 1fr);
+    margin-block: var(--space-24);
+  }
+  label { grid-column: 1 / -1; font-weight: var(--weight-medium); }
+  button, input {
+    min-height: var(--size-control);
+    min-width: 0;
+    font: inherit;
+    padding: var(--space-8) var(--space-16);
+    border-radius: var(--radius-control);
+  }
+  input {
+    width: 100%;
+    border: 1px solid var(--input-border);
+    background: var(--panel);
+    color: var(--text);
+  }
+  button {
+    border: 0;
+    padding-inline: var(--space-24);
+    background: var(--accent);
+    color: var(--on-accent);
+    font-weight: var(--weight-medium);
+    cursor: pointer;
+  }
+  button:hover { background: var(--accent-hover); }
+  button:active { background: var(--accent-pressed); }
+  button:disabled { background: var(--disabled); cursor: wait; }
+  :focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: var(--space-2); }
+  /* Once a book is available, give the save action the only strong fill. */
+  main:has(#save:not([hidden])) #search {
+    color: var(--accent);
+    background: var(--accent-soft);
+  }
+  main:has(#save:not([hidden])) #search:hover { color: var(--accent-hover); }
+  main:has(#save:not([hidden])) #search:active { color: var(--accent-pressed); }
+  #result { border-top: 1px solid var(--line); padding-top: var(--space-20); }
+  #result:has(+ #save:not([hidden])) { font-size: var(--type-subtitle); color: var(--text); font-weight: var(--weight-medium); }
+  #save { margin-top: var(--space-12); }
+  #receipt:not(:empty) { margin-top: var(--space-16); }
+  [data-error] { color: var(--danger); }
+  @media (min-width: 640px) {
+    main {
+      margin-block-start: var(--space-48);
+      background: var(--panel);
+      border-radius: var(--radius-panel);
+      padding: var(--space-32);
+      box-shadow: var(--shadow-panel);
+    }
+    form { grid-template-columns: minmax(0, 1fr) auto; }
+  }
 </style>
 <main>
   <h1>書名查詢</h1>
@@ -63,6 +124,7 @@
     revision++;
     book = null;
     save.hidden = true;
+    result.removeAttribute('data-error');
     search.textContent = '查詢';
     result.textContent = '請輸入關鍵字。';
   }
@@ -91,6 +153,7 @@
     } catch {
       if (current !== revision) return;
       result.textContent = '查詢失敗，請再試一次。';
+      result.setAttribute('data-error', '');
       search.textContent = '重試';
     }
   });
@@ -99,6 +162,7 @@
     if (saving || !book || saved.has(book) || uncertain.has(book)) return;
     const title = book;
     saving = save.disabled = true;
+    receipt.removeAttribute('data-error');
     receipt.textContent = '加入中…';
     try {
       const response = await demo.save(title);
@@ -107,6 +171,7 @@
       receipt.textContent = '已加入《' + title + '》。';
     } catch {
       uncertain.add(title);
+      receipt.setAttribute('data-error', '');
       receipt.textContent = '無法確認是否已加入《' + title + '》，請先核對書單。';
     } finally {
       saving = save.disabled = false;

@@ -1,0 +1,135 @@
+/* Shared web defaults. Load before component styles. Override roles at the project root. */
+:root {
+  color-scheme: light dark;
+  --font-sans: system-ui, "Segoe UI", "PingFang TC", "Noto Sans TC", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --type-caption: 0.75rem;
+  --type-label: 0.875rem;
+  --type-body: 1rem;
+  --type-lead: 1.125rem;
+  --type-subtitle: 1.25rem;
+  --type-section: 1.5rem;
+  --type-title: 2rem;
+  --weight-medium: 600;
+  --weight-bold: 700;
+  --leading-title: 1.25;
+  --leading-body: 1.5;
+  --leading-reading: 1.7;
+
+  /* Keep the half-steps for fine optical alignment. */
+  --space-2: 2px;
+  --space-4: 4px;
+  --space-6: 6px;
+  --space-8: 8px;
+  --space-10: 10px;
+  --space-12: 12px;
+  --space-16: 16px;
+  --space-20: 20px;
+  --space-24: 24px;
+  --space-28: 28px;
+  --space-32: 32px;
+  --space-36: 36px;
+  --space-40: 40px;
+  --space-44: 44px;
+  --space-48: 48px;
+  --space-52: 52px;
+  --space-56: 56px;
+  --space-64: 64px;
+  --space-80: 80px;
+
+  /* Media conditions require literal thresholds. Test both edges when changing them. */
+  --breakpoint-tablet: 640px;
+  --breakpoint-desktop: 1024px;
+  --grid-columns: 4;
+  --grid-gutter: var(--space-12);
+  --grid-margin: var(--space-16);
+  --reading-width: 52rem;
+  --form-width: 36rem;
+  --workspace-width: 90rem;
+
+  --radius-small: 4px;
+  --radius-control: 6px;
+  --radius-panel: 8px;
+  --radius-round: 999px;
+  --shadow-flat: none;
+  --shadow-panel: 0 2px 8px rgb(15 23 42 / 8%);
+  --shadow-drawer: 12px 0 32px rgb(15 23 42 / 22%);
+  --size-icon: 20px;
+  --size-compact: 36px;
+  --size-touch: 44px;
+  --size-control: 48px;
+  --size-row-dense: 32px;
+  --size-row: 40px;
+  --size-topbar: 52px;
+  --size-sidebar: 292px;
+  --focus-width: 2px;
+
+  --bg: #ffffff;
+  --panel: #ffffff;
+  --panel-hover: #f5f7fa;
+  --text: #1f2933;
+  --muted: #536170;
+  --line: #d8dee6;
+  --input-border: #717e8e;
+  --sidebar-bg: #f4f5f7;
+  --sidebar-active: #e6edf5;
+  --bar-bg: rgb(255 255 255 / 96%);
+  --accent: #96401b;
+  --on-accent: #ffffff;
+  --accent-soft: #f8ece6;
+  --accent-hover: #803413;
+  --accent-pressed: #67290d;
+  --focus: #075fae;
+  --danger: #ac2323;
+  --disabled: #596575;
+  --scrim: rgb(15 23 42 / 38%);
+  --code-bg: #101826;
+  --code-text: #edf1f7;
+}
+
+@media (min-width: 640px) {
+  :root {
+    --grid-columns: 8;
+    --grid-gutter: var(--space-16);
+    --grid-margin: var(--space-24);
+    --type-title: 2.25rem;
+    --type-section: 1.75rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  :root {
+    --grid-columns: 12;
+    --grid-gutter: var(--space-24);
+    --grid-margin: var(--space-32);
+    --type-title: 2.5rem;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #111418;
+    --panel: #191f27;
+    --panel-hover: #232d3a;
+    --text: #e7edf4;
+    --muted: #b1bdcb;
+    --line: #394455;
+    --input-border: #8999ad;
+    --sidebar-bg: #14181f;
+    --sidebar-active: #253043;
+    --bar-bg: rgb(17 20 24 / 96%);
+    --accent: #ffac77;
+    --on-accent: #231407;
+    --accent-soft: #39261e;
+    --accent-hover: #ffc299;
+    --accent-pressed: #f2965e;
+    --focus: #84c7ff;
+    --danger: #ff9c9c;
+    --disabled: #a5afbb;
+    --scrim: rgb(0 0 0 / 60%);
+    --code-bg: #05070b;
+    --code-text: #e7edf4;
+    --shadow-panel: 0 2px 8px rgb(0 0 0 / 32%);
+    --shadow-drawer: 12px 0 32px rgb(0 0 0 / 55%);
+  }
+}

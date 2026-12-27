@@ -78,6 +78,39 @@ for (const [engine, device] of [['chromium', 'Pixel 5'], ['webkit', 'iPhone 13']
       return { page, field, find, save: page.getByRole('button', { name: '加入書單', exact: true }) };
     }
 
+    it('applies responsive design tokens to the book title and search controls', async t => {
+      const { page } = await open(t, false);
+      for (const [width, columns, margin, title] of [
+        [639, 4, 16, 32], [640, 8, 24, 36], [1023, 8, 24, 36], [1024, 12, 32, 40],
+      ]) {
+        await page.setViewportSize({ width, height: 900 });
+        const layout = await page.evaluate(() => {
+          const root = getComputedStyle(document.documentElement);
+          const token = name => root.getPropertyValue(name).trim();
+          return {
+            breakpoints: [token('--breakpoint-tablet'), token('--breakpoint-desktop')],
+            columns: token('--grid-columns'), margin: token('--grid-margin'),
+            title: getComputedStyle(document.querySelector('h1')).fontSize,
+            control: token('--size-control'),
+            heights: ['#query', '#search'].map(selector => document.querySelector(selector).getBoundingClientRect().height),
+            scroll: document.documentElement.scrollWidth,
+          };
+        });
+        assert.deepEqual(layout.breakpoints, ['640px', '1024px']);
+        assert.equal(layout.columns, String(columns));
+        assert.equal(layout.margin, margin + 'px');
+        assert.equal(layout.title, title + 'px');
+        assert.equal(layout.control, '48px');
+        assert.ok(layout.heights.every(height => height >= 48), 'Small controls at ' + width + 'px');
+        assert.ok(layout.scroll <= width + 1, 'Horizontal overflow at ' + width + 'px');
+      }
+      // A literal height equal to the default would miss a project override.
+      await page.addStyleTag({ content: ':root { --size-control: 60px }' });
+      for (const selector of ['#query', '#search']) {
+        assert.ok((await page.locator(selector).boundingBox()).height >= 60, 'Ignored token on ' + selector);
+      }
+    });
+
     it('uses touch in the standalone fixture and keeps the task usable after resizing', async t => {
       const { page, find, save } = await open(t, false);
       // WebKit can deliver touch events while reporting zero maxTouchPoints.
@@ -88,6 +121,8 @@ for (const [engine, device] of [['chromium', 'Pixel 5'], ['webkit', 'iPhone 13']
       await find('海');
       assert.equal(await page.evaluate(() => window.inputType), 'touch');
       await page.getByText('海邊日記', { exact: true }).waitFor();
+      const fill = button => button.evaluate(el => getComputedStyle(el).backgroundColor);
+      assert.notEqual(await fill(page.locator('#search')), await fill(save), 'The next action should stand out');
       const { width, height } = page.viewportSize();
       for (const size of [{ width, height }, { width: height, height: width }, { width: 320, height: 640 }]) {
         await page.setViewportSize(size);

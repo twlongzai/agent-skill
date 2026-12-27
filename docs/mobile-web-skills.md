@@ -18,6 +18,8 @@ Either skill can lead a mixed task. Read the other skill in a separate command b
 
 ## Decisions the two skills share
 
+- **Design.** Before every page change, read the [design rules](../skills/web-design-engineer/references/design-system.md) and the selected skill's token sheet. Use the same roles in the article and tool. Capture and open desktop, tablet and phone screenshots, fix any layout issues and repeat all three checks.
+
 - **Offline access.** For [direct file opening](../skills/static-website-builder/references/verification.md), keep Markdown and search data inline. Bundle required scripts, styles and images locally, or embed them for a single HTML file. Test with the network blocked. A hosted site that must reopen offline needs a separate test after the initial visit.
 - **Touch.** On new mobile sites, give navigation and primary actions [hit areas](../skills/web-design-engineer/references/mobile-web-apps.md) of at least 44 × 44 CSS px. Check the actual tappable area in both orientations. Preserve zoom and keep controls clear of screen edges and browser bars.
 - **Search.** A labeled [live filter](../skills/static-website-builder/references/mobile-reading.md#search-with-the-keyboard-open) over local data can work without a submit button. For [explicit submission](../skills/web-design-engineer/references/mobile-forms-and-input.md), use a native form, visible label, stable field name and submit button. In both cases, let readers finish composing Chinese text. Selecting a candidate must never submit the form or trigger a duplicate search.

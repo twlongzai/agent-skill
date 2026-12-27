@@ -1,6 +1,6 @@
 (function () {
   const root = document.documentElement;
-  const desktopQuery = window.matchMedia("(min-width: 901px)");
+  const desktopQuery = window.matchMedia("(min-width: 1024px)");
   const storageKey = "static-site-sidebar";
   const defaultLocale = "en";
   const locales = ["en", "zh-TW"];
@@ -732,8 +732,26 @@
     return Boolean(window.Prism && typeof window.Prism.highlightAllUnder === "function");
   }
 
-  function highlightCodeBlocks(container = document) {
+  function prepareContent(container = document) {
     const target = container || document;
+
+    // Keep wide tables scrollable without changing the table's semantic display.
+    target.querySelectorAll("main table").forEach((table) => {
+      if (table.parentElement.classList.contains("table-scroll")) return;
+      const wrapper = createElement("div", { className: "table-scroll" });
+      table.replaceWith(wrapper);
+      wrapper.appendChild(table);
+      const updateFocus = () => {
+        wrapper.tabIndex = wrapper.scrollWidth > wrapper.clientWidth ? 0 : -1;
+      };
+      if (window.ResizeObserver) {
+        const sizes = new ResizeObserver(updateFocus);
+        sizes.observe(wrapper);
+        sizes.observe(table);
+      } else {
+        wrapper.tabIndex = 0;
+      }
+    });
 
     target.querySelectorAll("pre code").forEach((code) => {
       const block = code.closest("pre");
@@ -763,16 +781,16 @@
       container.innerHTML = safeHtml;
       ensureHeadingIds(container);
       normalizeMarkdownLinks(container);
-      highlightCodeBlocks(container);
+      prepareContent(container);
     } catch (error) {
       console.warn("Markdown render failed:", error);
       renderMarkdownStatus(container, strings.markdownLoadError, true);
     }
   }
 
-  function renderMarkdownPages(data) {
+  function renderMarkdownPages(data, renderPageEnd) {
     const pages = Array.from(document.querySelectorAll("[data-markdown-page]"));
-    if (!pages.length) return;
+    if (!pages.length) return renderPageEnd();
 
     // The browser can finish its fragment lookup while the article is still loading.
     // Leave history restoration, subsequent navigation and the reader's own scroll alone.
@@ -782,6 +800,8 @@
     const events = ["scroll", "wheel", "touchmove", "pagehide", "popstate"];
     events.forEach((event) => window.addEventListener(event, interrupt, { passive: true }));
     Promise.all(pages.map((page) => renderMarkdownPage(page, data.strings))).then(() => {
+      // Mount trailing navigation at its final position before resolving any fragment.
+      renderPageEnd();
       events.forEach((event) => window.removeEventListener(event, interrupt));
       if (interrupted || window.scrollY !== 0 || !location.hash) return;
       let id;
@@ -1033,12 +1053,13 @@
     const activePage = currentPage(data.pages);
     const sidebar = renderSidebar(activePage, data, locale);
     const toggle = renderTopBar(activePage, data.strings);
-    renderPager(activePage, data);
-    renderFooter(data.strings);
     renderIndexFiles(data);
     renderReadingOrder(data);
-    renderMarkdownPages(data);
-    highlightCodeBlocks(document);
+    renderMarkdownPages(data, () => {
+      renderPager(activePage, data);
+      renderFooter(data.strings);
+    });
+    prepareContent(document);
     wireSidebar(sidebar, toggle);
     wireSidebarPanels(sidebar);
     wireSearch(sidebar, data);

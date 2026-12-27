@@ -1,13 +1,13 @@
 # Scope-Based Verification
 
-Choose checks by the changed behavior and the reader's actual opening mode. The checklist below is a retained catalog, not an instruction to run every item on every task.
+Always run the [desktop, tablet and phone review](design-system.md#render-inspect-repair-and-repeat) for page changes. Select additional checks below by behavior and opening mode.
 
 | Change | Checks to select |
 | --- | --- |
 | Local text or link | Changed page, affected links/anchors and known new search content if indexed; source/payload sync for Markdown edits. |
-| Local styling | Changed page at relevant widths/states; inspect overflow and affected keyboard/focus behavior. |
-| Shared assets or navigation | All affected page links and metadata, plus representative HTML/Markdown/home shells at desktop and mobile; exercise affected shared components. |
-| New site or architecture | All page routes and each distinct shell in a browser; desktop/mobile, navigation, search, intended opening modes and applicable repository checks. |
+| Local styling | Changed page at all three widths in relevant states; inspect overflow and affected keyboard/focus behavior. |
+| Shared assets or navigation | All affected page links and metadata, plus representative HTML/Markdown/home shells at desktop, tablet and phone widths; exercise affected shared components. |
+| New site or architecture | All page routes and each distinct shell in a browser; desktop, tablet, phone, navigation, search, intended opening modes and applicable repository checks. |
 | Markdown or localization | Select the relevant Markdown/library/fallback/source or language-routing checks below. |
 | Mobile reading or navigation | Select [phone checks](#phone-checks) for the affected route and a neighboring working path. |
 | Chapter with an interactive tool | Open the chapter from the index, try an invalid entry, correct it and verify the result. Return to the intended chapter. For local delivery, repeat with network access blocked. |
@@ -45,7 +45,7 @@ From the skill directory, use Node.js 22+ and a trusted copy of the bundled star
 node scripts/check-all.mjs
 ```
 
-The full run includes `check-template.cjs` and Playwright tests in Chromium and WebKit. It prepares Playwright 1.61.1 in a temporary directory and installs matching browsers as needed. Confirm both engines ran and no tests failed or were skipped.
+The full run includes `check-template.cjs`, the three-size screenshot checks in `check-review.mjs` and Playwright tests in Chromium and WebKit. It prepares Playwright 1.61.1 in a temporary directory and installs matching browsers as needed. Confirm both engines ran and no tests failed or were skipped.
 
 To avoid downloads, run `node scripts/check-all.mjs --no-install` with `playwright` or `@playwright/test` available from the working directory and matching browser binaries installed. Use the script's absolute path if running from another directory. For browser tests alone, run `node scripts/check-mobile.mjs` with the same prerequisites. These exercise the bundled site over local HTTP and `file://`. Run the consuming project's own checks against its actual pages.
 
@@ -54,7 +54,7 @@ To avoid downloads, run `node scripts/check-all.mjs --no-install` with `playwrig
 For each selected check, verify the site in the way a reader will actually open it:
 
 - Open affected HTML pages in a browser through the project's normal preview surface. For a new site, cover every page route and each distinct shell.
-- Check desktop and mobile widths.
+- Inspect screenshots at desktop, tablet and phone widths.
 - Confirm the change introduces no browser console errors or warnings; identify any existing unrelated diagnostics.
 - Confirm `index.html` links to all site pages and intended Markdown support files, with shared component files omitted from the homepage file index.
 - For multilingual sites, confirm root `index.html` routes `zh*` locales to `zh-TW/index.html` and all other locales to `en/index.html`.
@@ -63,7 +63,7 @@ For each selected check, verify the site in the way a reader will actually open 
 - Confirm language-switcher links map to the matching page id in the other locale.
 - Confirm the `LANGUAGE` block appears below the `SITE PAGES` sidebar block.
 - Confirm sidebar current-page state, page section links, and sidebar hide/show behavior.
-- Scroll long pages on desktop and mobile and confirm the top bar stays fixed, with the menu toggle and page title visible.
+- Scroll long pages at all three widths and confirm the top bar stays fixed, with the menu toggle and page title visible.
 - Confirm both accordion buttons collapse and expand their panels. Check independent scrolling with visible headings where space permits and whole-sidebar scrolling when height is limited.
 - Collapse the current-page section panel and confirm the site-page panel moves up immediately, with no empty section block left behind.
 - Confirm whole-site search returns results from the inline index when opened from `file://`.
@@ -72,7 +72,7 @@ For each selected check, verify the site in the way a reader will actually open 
 - Confirm Markdown pages that must work from `file://` include inline `data-markdown-source` content rather than depending only on `fetch()` for a neighboring `.md` file.
 - Confirm previous/next order exactly matches the requested site map.
 - Confirm each content page can return to `index.html`.
-- Confirm text, code blocks, tables, and buttons do not overflow at mobile or desktop widths.
+- Confirm text, code blocks, tables, and buttons do not widen the page at any of the three widths.
 - Run repository checks when the repo defines them.
 - When source changes, confirm `.md` and safe inline JSON decode to identical text, including technical examples and trailing newlines. Exercise body-read failure fallback when modifying the loader.
 - Confirm search entries point to existing pages/anchors and can find known newly added content; updating `pages` does not regenerate `searchIndex`.

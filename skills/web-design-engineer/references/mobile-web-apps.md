@@ -25,7 +25,7 @@ Opening the keyboard can shrink the [visual viewport](https://developer.mozilla.
 ## Make the task work by touch
 
 - Use a link for navigation and a button for an action. Handle ordinary activation once through `click`. Keep actions available without hover, a long press or a precise swipe.
-- On new mobile static sites, give navigation and primary controls a hit area of at least 44 × 44 CSS px in both orientations. For other mobile UI, follow the project's [size conventions](workflow-and-design.md#decide-what-to-show) or start at 44 × 44 CSS px. Inspect actual hit areas and the spacing between adjacent controls.
+- Use [component size tokens](design-system.md#use-one-set-of-tokens) for fields and buttons. Keep navigation and action hit areas at least 44 × 44 CSS px in both orientations. Inspect actual hit areas and the spacing between adjacent controls.
 - For a custom drag, use Pointer Events. Track the initiating pointer, handle `pointercancel` and lost capture, and discard an interrupted move without committing it. Scope [touch-action](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/touch-action) to the gesture surface. For a horizontal drag, `pan-y pinch-zoom` leaves vertical scrolling and zoom to the browser. Keep edge navigation and browser Back usable.
 - Give a sortable list **Move up** and **Move down** buttons or another [single-pointer alternative](https://www.w3.org/WAI/WCAG22/Understanding/dragging-movements.html). Check the resulting order and focus after both a drag and a tap.
 

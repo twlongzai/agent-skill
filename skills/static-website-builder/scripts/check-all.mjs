@@ -26,17 +26,25 @@ function run(script, cwd, args = []) {
   return result.stdout;
 }
 
-function checkBrowsers(cwd) {
-  const tap = run('check-mobile.mjs', cwd, ['--test-reporter=tap']);
+function checkBrowsers(cwd, script) {
+  const tap = run(script, cwd, ['--test-reporter=tap']);
   // TAP has an "ok" line for each suite as well as each test. Count only the tests.
   const counts = Object.fromEntries([...tap.matchAll(/^# (\w+) (\d+)$/gm)].map(([, key, n]) => [key, Number(n)]));
+  if (counts.tests !== counts.pass || ['fail', 'cancelled', 'skipped', 'todo'].some(key => counts[key] !== 0)) {
+    process.stderr.write(tap);
+    throw Error('Expected complete browser results without skips.');
+  }
+  if (script === 'check-review.mjs') {
+    if (!(counts.pass >= 3)) throw Error('Missing screenshot checks.');
+    console.log(`PASS Page review (${counts.pass})`);
+    return counts.pass;
+  }
   const plans = new Map([...tap.matchAll(/^[ \t]+1\.\.(\d+)\r?\nok \d+ - (chromium|webkit) \/ /gm)]
     .map(([, n, engine]) => [engine, Number(n)]));
   const chromium = plans.get('chromium');
   const webkit = plans.get('webkit');
-  if (!(chromium >= 11) || chromium !== webkit || counts.suites !== 2 ||
-      counts.tests !== chromium + webkit || counts.pass !== counts.tests ||
-      ['fail', 'cancelled', 'skipped', 'todo'].some(key => counts[key] !== 0)) {
+  if (!(chromium >= 12) || chromium !== webkit || counts.suites !== 2 ||
+      counts.tests !== chromium + webkit) {
     process.stderr.write(tap);
     throw Error('Expected complete Chromium and WebKit suites with no skipped or pending tests.');
   }
@@ -64,7 +72,8 @@ function main() {
         cwd: temp, stdio: 'inherit', env: { ...process.env, PLAYWRIGHT_SKIP_BROWSER_GC: '1' },
       });
     }
-    total += checkBrowsers(temp ?? process.cwd());
+    total += checkBrowsers(temp ?? process.cwd(), 'check-review.mjs');
+    total += checkBrowsers(temp ?? process.cwd(), 'check-mobile.mjs');
   } finally {
     if (temp) rmSync(temp, { recursive: true, force: true, maxRetries: 3 });
   }

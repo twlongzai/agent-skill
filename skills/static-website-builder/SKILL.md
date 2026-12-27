@@ -1,6 +1,6 @@
 ---
 name: static-website-builder
-description: "Builds and maintains text-first static websites for docs, tutorials, knowledge bases and serialized writing. Handles reading order, local Markdown, search, language switching and mobile reading on iPhone Safari and Android Chrome. Excludes prose-only edits and interactive app design."
+description: "Builds and maintains text-first static websites for docs, tutorials, knowledge bases and serialized writing. Handles reading order, local Markdown, search, language switching and mobile reading on iPhone Safari and Android Chrome. Applies design tokens and checks rendered pages on desktop, tablet and phone. Excludes prose-only edits and interactive app design."
 ---
 
 # Static Website Builder
@@ -14,9 +14,11 @@ Choose by what readers do, before loading references.
 
 Before editing, use a separate command to read each required `SKILL.md` in full. Keep skill and reference reads separate from environment checks, including Playwright discovery. Reuse successful reads. If a combined command fails, repeat the read alone and check its exit status.
 
-Open only the references needed for the work assigned to each skill. If both entrypoints are already open, skip the other skill's guides unless the task needs its expertise.
+## Before every page build or edit
 
-Identify the source of truth, affected pages, reading order, locales and how readers open the site. Inspect nearby HTML, styles and shared components. Keep the existing generator, framework and design system. For a new site, default to HTML, CSS and JavaScript with local dependencies. Introduce build tools, frameworks or CDNs only when already used or requested.
+Read the [design system](references/design-system.md), [design tokens](assets/static-site-template/design-tokens.css) and any project design rules in full before writing page code, even for a small fix. This requirement and the three-size review below override older skill guidance. For a mixed site use one consistent token map. Choose the layout from the product, audience and stack. Map existing theme roles and fill gaps with the Fluent 2 defaults. Load additional guides only for the task at hand.
+
+Identify the source of truth, affected pages, reading order, locales and how readers open the site. Inspect nearby HTML, styles and shared components. Keep the existing generator and framework. For a new site, default to HTML, CSS and JavaScript with local dependencies. Introduce build tools, frameworks or CDNs only when already used or requested.
 
 For advice or review alone, return the affected paths, proposed changes and a way to verify them. Leave files untouched.
 
@@ -38,9 +40,11 @@ Preserve facts, names, commands, paths, APIs, code and fence labels. Use visuals
 
 ## Verify the reader's path
 
+For **every implementation**, render the affected pages and save **desktop 1440 × 900, tablet 768 × 1024 and phone 390 × 844** screenshots. Follow the [visual checks and repair loop](references/design-system.md#render-inspect-repair-and-repeat) with the project harness or [review-page.mjs](scripts/review-page.mjs). Open each image and inspect alignment, whitespace, hierarchy, overlap and overflow. Fix in-scope issues at the source without waiting for a separate request. Rebuild, recapture and inspect all three sizes after each correction. Include evidence paths and remaining limitations in the result. A missing render or visual review leaves verification incomplete.
+
 Choose [checks](references/verification.md) for the actual opening mode. Prefer the project's browser harness or a verified Playwright installation. In the starter, `pages` drives navigation and the pager. Update `searchIndex` separately. For `file://`, keep Markdown and search data inline and test without a server.
 
-Check the changed page and relevant project tests. For new sites or shared changes, follow affected routes, inspect each distinct shell at desktop and mobile widths, and exercise navigation, focus and relevant failure paths. Run `scripts/check-template.cjs` only on trusted copies of the bundled template. It executes site code.
+Check the changed page and relevant project tests. For new sites or shared changes, follow affected routes, inspect each distinct shell at all three widths, and exercise navigation, focus and relevant failure paths. Run `scripts/check-template.cjs` only on trusted copies of the bundled template. It executes site code.
 
 Fix regressions and rerun affected checks. Deliver the site or requested review with tested routes, results and any remaining blocker. If a browser or dependency is unavailable, state which behavior still needs verification. Static checks alone cannot establish rendering or sanitization.
 

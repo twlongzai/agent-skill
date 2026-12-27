@@ -1,6 +1,6 @@
 ---
 name: web-design-engineer
-description: "Designs, builds and reviews web UI for pages, dashboards, React prototypes, HTML decks, charts and animations. Improves visual hierarchy, layout stability, keyboard access and page speed. Handles responsive web apps on iPhone Safari and Android Chrome, including touch, forms, API-driven states, recovery and cross-browser testing. Excludes native-only and backend-only work, prose edits and static documentation structure alone."
+description: "Designs, builds and reviews web UI for pages, dashboards, React prototypes, HTML decks, charts and animations. Improves visual hierarchy, layout stability, keyboard access and page speed. Handles responsive web apps on iPhone Safari and Android Chrome, including touch, forms, API-driven states, recovery and cross-browser testing. Uses design tokens and verifies changes with desktop, tablet and phone screenshots. Excludes native-only and backend-only work, prose edits and static documentation structure alone."
 ---
 
 # Web Design Engineer
@@ -14,9 +14,11 @@ Choose by what the user needs to do, before loading references.
 
 Before editing, use a separate command to read each required `SKILL.md` in full. Keep skill and reference reads separate from environment checks, including Playwright discovery. Reuse successful reads. If a combined command fails, repeat the read alone and check its exit status.
 
-Open only the references needed for the work assigned to each skill. If both entrypoints are already open, skip the other skill's guides unless the task needs its expertise.
+## Before every page build or edit
 
-Identify the target screen, user action, expected result and relevant states from the brief, code and supplied assets. Inspect nearby components and tests. Preserve the project's framework, modules, dependencies, brand and design system. Ask only when a missing decision materially affects the result and cannot be inferred.
+Read the [design system](references/design-system.md), [design tokens](assets/design-tokens.css) and any project design rules in full before writing page code, even for a small fix. This requirement and the three-size review below override older skill guidance. For a mixed site use one consistent token map. Choose the layout from the product, audience and stack. Map existing theme roles and fill gaps with the Fluent 2 defaults. Load additional guides only for the task at hand.
+
+Identify the target screen, user action, expected result and relevant states from the brief, code and supplied assets. Inspect nearby components and tests. Preserve the project's framework, modules, dependencies and brand. Ask only when a missing decision materially affects the result and cannot be inferred.
 
 ## Choose the smallest complete change
 
@@ -41,7 +43,9 @@ Trace the primary action to its destination. If integration details are missing,
 
 ## Verify and deliver
 
-For implementation work, run relevant project checks. In a browser, inspect the changed screen at target sizes and exercise the primary action, keyboard path and applicable loading, empty, failure, theme or reduced-motion states. Check for overflow, broken links, script errors and differences from the brief. Compare against existing behavior before attributing a regression.
+For **every implementation**, render the affected pages and save **desktop 1440 × 900, tablet 768 × 1024 and phone 390 × 844** screenshots. Follow the [visual checks and repair loop](references/design-system.md#render-inspect-repair-and-repeat) with the project harness or [review-page.mjs](scripts/review-page.mjs). Open each image and inspect alignment, whitespace, hierarchy, overlap and overflow. Fix in-scope issues at the source without waiting for a separate request. Rebuild, recapture and inspect all three sizes after each correction. Include evidence paths and remaining limitations in the result. A missing render or visual review leaves verification incomplete.
+
+Run relevant project checks. In a browser, exercise the primary action, keyboard path and applicable loading, empty, failure, theme or reduced-motion states. Check for overflow, broken links, script errors and differences from the brief. Compare against existing behavior before attributing a regression.
 
 Prefer the project's browser harness or a verified Playwright installation. If needed, read [browser audit](references/browser-audit.md) before running `node scripts/audit-ui.mjs <file-or-local-url>` from this skill directory. Inspect screenshots and exercise interactions separately.
 

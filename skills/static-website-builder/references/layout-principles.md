@@ -1,6 +1,6 @@
 # Static Website Layout Principles
 
-Use this reference when the task changes or reviews site architecture, layout, shared components or accessibility. These are defaults for new text-first static information sites; retain established layouts for targeted edits.
+Use this reference when the task changes or reviews site architecture, layout, shared components or accessibility. Use the [design system](design-system.md) for tokens and the required three-size review. These reading patterns supplement it.
 
 Jump to [architecture](#site-architecture), [navigation](#navigation-model), [reading layout](#content-first-layout), [visual system](#visual-system), [components](#component-responsibilities), [HTML shell](#page-shell-contract), [accessibility](#accessibility) or [verification](#verification).
 
@@ -54,8 +54,8 @@ For technical docs, tutorials, essays, and fiction, optimize for sustained readi
 
 - Make the next topic easy to find in a manual. For serialized writing, show chapter order and reading progress.
 - Prefer Grid or Flexbox for layout and `text-wrap: pretty` for prose and headings where supported.
-- Use a content width around 760-960px for prose-heavy pages.
-- Use generous line height, usually 1.55-1.75.
+- Limit the reading column with `--reading-width` and leave `--grid-margin` on both sides.
+- Use `--leading-reading` for prose and `--leading-title` for headings.
 - Keep paragraphs readable; avoid full-width prose on wide monitors.
 - Set localized page language explicitly: `<html lang="en">` for English and `<html lang="zh-Hant">` for Taiwan Traditional Chinese.
 - Use stable type sizes with breakpoint changes instead of viewport-driven scaling.
@@ -74,7 +74,7 @@ Use a restrained design system:
 - Sidebar: slightly tinted panel distinct from content.
 - Text: high-contrast foreground plus muted secondary text.
 - Accent: one meaningful accent color for active nav, metadata, and key links.
-- Radius: small and consistent, usually 6-8px.
+- Use `--radius-control` for fields and `--radius-panel` for panels.
 - Borders: use hairline borders instead of heavy shadows for documentation sites.
 - Cards: use for repeated file/index entries, not for every section.
 - Motion: keep transitions short and purposeful; disable them under `prefers-reduced-motion`.
@@ -89,11 +89,14 @@ Avoid:
 
 ## Component Responsibilities
 
+### `design-tokens.css`
+
+Defines the shared type, color, spacing, grid, radius, shadow, size and breakpoint tokens. The language chooser links it directly. Include it beside `site.css` for offline use.
+
 ### `site.css`
 
-Owns:
+Imports the token sheet and owns the reading layout.
 
-- design tokens,
 - base typography,
 - sidebar/topbar layout,
 - content width,
@@ -209,4 +212,4 @@ Markdown-rendered pages use the same shell and add the parser, sanitizer, and a 
 
 ## Verification
 
-Select applicable checks from [verification.md](verification.md) based on changed behavior and intended opening mode. For Markdown source serialization and synchronization, read [markdown-pages.md](markdown-pages.md).
+After the three-size review, select applicable checks from [verification.md](verification.md) based on changed behavior and intended opening mode. For Markdown source serialization and synchronization, read [markdown-pages.md](markdown-pages.md).

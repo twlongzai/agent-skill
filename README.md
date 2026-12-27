@@ -68,6 +68,21 @@ The static-site assets are a reusable template with local dependencies. The Appl
 
 Maintenance checks do not establish faster execution or better output from Astra, Sol, or Luna. Compare representative tasks separately on each model before claiming a model-specific improvement. Preserve a recoverable copy before replacing or removing existing skill files.
 
+### Design tokens and visual checks for web pages
+
+Before every page build or edit, read the design guide for [reading sites](skills/static-website-builder/references/design-system.md) or [interactive UI](skills/web-design-engineer/references/design-system.md), the linked CSS tokens and the project's own design rules. Both skills use Fluent 2 as a base for spacing, responsive layout and component roles. Map the roles to the product's brand and existing stack.
+
+After implementation, open desktop (1440 × 900), tablet (768 × 1024) and phone (390 × 844) screenshots. Inspect alignment, whitespace, hierarchy, clipping and the primary task. The agent fixes the source and repeats all three captures until the affected page works. Report any remaining gaps.
+
+For local pages, use the project harness or either skill's `review-page.mjs` with Node.js 22+, Playwright and its Chromium browser. The helper writes PNGs and `review.json`. Use a fresh directory per run and open the images even when the command succeeds.
+
+```sh
+node skills/static-website-builder/scripts/review-page.mjs skills/static-website-builder/assets/static-site-template/zh-TW/markdown.html --ready 'main h1' --out /tmp/handbook-review-01
+node skills/web-design-engineer/scripts/review-page.mjs skills/web-design-engineer/assets/mobile-flow.html --ready '#query' --out /tmp/search-review-01
+```
+
+Each skill can be installed alone. Maintain the [tokens](skills/web-design-engineer/assets/design-tokens.css), design guide, capture script and capture tests in `web-design-engineer`. Review the static copy for local changes, then run `python3 evals/sync_web_design.py --write` to refresh it. The [package check](evals/check.py) fails on drift. Run both complete suites after changing shared files.
+
 ### Using both mobile web skills
 
 The [joint guide](docs/mobile-web-skills.md) follows a reader from a search result to a calculator and back. Local filters can update as the reader types. Searches that wait for submission need a native form and a visible submit button. Both should wait for Chinese text composition to finish. On new mobile static sites, give navigation and primary actions at least 44 × 44 CSS px of touch space. Bundle required resources locally for direct file opening and test hosted offline access separately.
@@ -98,7 +113,7 @@ Run the [complete check](skills/static-website-builder/scripts/check-all.mjs) fr
 node skills/static-website-builder/scripts/check-all.mjs
 ```
 
-The **49 tests** include 27 template checks and 11 browser tests each in Chromium and WebKit. They cover local HTTP and `file://`, both locales, touch dismissal and focus, rotation, large text, Chinese composition events, delayed Markdown headings, sanitization, inline fallback, history and desktop navigation. A missing engine, failed test or skipped check makes the command fail.
+The **54 tests** include 27 template checks, 3 screenshot checks and 12 browser tests each in Chromium and WebKit. They cover local HTTP and `file://`, both locales, touch dismissal and focus, rotation, large text, Chinese composition events, delayed Markdown headings, sanitization, inline fallback, history and desktop navigation. A missing engine, failed test or skipped check makes the command fail.
 
 Use Node.js 22+ and npm. The runner prepares Playwright 1.61.1 in a temporary directory, caches matching browser binaries and removes the temporary directory afterward. To avoid downloads, add `--no-install` from a directory with `playwright` or `@playwright/test` and both browsers already installed. With those dependencies, `node skills/static-website-builder/scripts/check-mobile.mjs` runs just the browser tests.
 
@@ -112,7 +127,7 @@ Before pushing changes to `web-design-engineer`, run this command from the repos
 node skills/web-design-engineer/scripts/check-all.mjs
 ```
 
-It runs all **56 tests** in sequence, including 18 example checks, 15 content tests, 11 Chrome audit checks with `--browser` enabled and 12 Playwright tests (6 Chromium and 6 WebKit). The [runner](skills/web-design-engineer/scripts/check-all.mjs) stops at the first unsuccessful suite. Only a complete run prints the final pass total and exits with code 0. Missing prerequisites, failed, cancelled, skipped or pending tests and incomplete counts return a nonzero exit code.
+It runs all **61 tests** in sequence, including 18 example checks, 15 content tests, 11 Chrome audit checks with `--browser` enabled, 3 screenshot checks and 14 Playwright tests (7 Chromium and 7 WebKit). The [runner](skills/web-design-engineer/scripts/check-all.mjs) stops at the first unsuccessful suite. Only a complete run prints the final pass total and exits with code 0. Missing prerequisites, failed, cancelled, skipped or pending tests and incomplete counts return a nonzero exit code.
 
 Use Node.js 22+, npm and an installed Chrome, Edge or Chromium. Add `--chrome "/path/to/Chrome"` for a nonstandard executable. The command prepares Playwright 1.61.1 in a temporary directory, downloads missing browser binaries to the Playwright cache and removes the temporary directory afterward. The first run needs access to the package and browser downloads. It leaves the repository dependencies unchanged.
 

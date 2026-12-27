@@ -1,6 +1,6 @@
 # Browser Audit
 
-Read before using the bundled checker. Prefer the consuming project's browser/interaction harness when it already covers the task. This optional tool fills a practical gap for a standalone page or project without such a harness; it does not install dependencies, alter app code, submit forms or enforce an artistic house style.
+Read before using the bundled checker. Prefer the consuming project's browser/interaction harness when it already covers the task. This optional Chrome tool can supply screenshots for the [required three-size review](design-system.md#render-inspect-repair-and-repeat). Include `--out` and all three sizes. It does not install dependencies, alter app code or submit forms.
 
 ## Run Against What a Browser Can Open
 
@@ -12,7 +12,7 @@ node <skill>/scripts/audit-ui.mjs ./dist/index.html --root ./dist --out ./output
 node <skill>/scripts/audit-ui.mjs http://127.0.0.1:5173/ --sizes 1440x900,768x1024,390x844,320x640 --out ./output/ui-audit --json
 ```
 
-For file input, set `--root` to the built/static site's root so absolute asset URLs resolve correctly. The file server is local and confines reads to that root, including symlinks. Supply compiled output for a framework; the checker does not transpile source files. For a local correction, choose the affected page and relevant sizes rather than auditing the entire app.
+For file input, set `--root` to the built/static site's root so absolute asset URLs resolve correctly. The file server is local and confines reads to that root, including symlinks. Supply compiled output for a framework; the checker does not transpile source files. For a local correction, check the affected page at all three sizes and any width needed to reproduce the defect.
 
 By default both the target and fetched resources must be local/loopback. Remote targets, redirects and external assets require `--allow-remote` and existing authorisation for the network access. A blocked request observed in the attached page session is reported as incomplete coverage. The rejecting proxy also applies to off-session traffic, but worker, pop-up and cross-frame runtime/network activity is not fully attributed by the probe and remains unverified. Do not remove dependency integrity or fetch unrelated assets to make a check green. Never use a personal browser profile; the tool creates and cleans up its own temporary profile and owned browser process. Browser launch may require the host's normal sandbox permission.
 
@@ -61,7 +61,7 @@ After a successful run:
 
 ## Maintaining the Checker
 
-Before pushing changes to this skill, run `node <skill>/scripts/check-all.mjs`. It runs all 56 checks across examples, content, Chrome (with `--browser`) and [both Playwright engines](mobile-testing.md#maintain-the-bundled-example). Only a final pass and exit code 0 indicate a complete run. Skips, cancellations, pending tests, missing results and setup failures block a pass.
+Before pushing changes to this skill, run `node <skill>/scripts/check-all.mjs`. It runs all 61 checks across examples, content, Chrome (with `--browser`), page capture and [both Playwright engines](mobile-testing.md#maintain-the-bundled-example). Only a final pass and exit code 0 indicate a complete run. Skips, cancellations, pending tests, missing results and setup failures block a pass.
 
 Use Node.js 22+, npm and a supported Chrome executable. Pass `--chrome "/path/to/Chrome"` if needed. The runner installs Playwright 1.61.1 temporarily and caches the matching browsers. Use this mode when downloads are authorized. Pass `--no-install` to use the current directory's existing Playwright package and browser binaries without installation. Keep the individual checks below for diagnosis.
 

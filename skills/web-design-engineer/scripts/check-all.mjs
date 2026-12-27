@@ -48,7 +48,7 @@ function runSuite(name, script, minimum, { cwd, args = [], examples = false, mob
       const plans = new Map([...result.stdout.matchAll(/^\s+1\.\.(\d+)\r?\nok \d+ - (chromium|webkit) \/ /gm)]
         .map(([, n, engine]) => [engine, Number(n)]));
       for (const engine of ['chromium', 'webkit']) {
-        if (!(plans.get(engine) >= 6)) throw Error(`Missing or incomplete ${engine} suite.`);
+        if (!(plans.get(engine) >= 7)) throw Error(`Missing or incomplete ${engine} suite.`);
         console.log(`  ${engine} passed ${plans.get(engine)}`);
       }
     }
@@ -60,8 +60,9 @@ function runSuite(name, script, minimum, { cwd, args = [], examples = false, mob
   }
 }
 
-function runMobile(noInstall) {
-  const run = cwd => runSuite('Playwright', 'check-mobile.mjs', 12, { cwd, mobile: true });
+function runBrowserChecks(noInstall) {
+  const run = cwd => runSuite('Page review', 'check-review.mjs', 3, { cwd }) +
+    runSuite('Playwright', 'check-mobile.mjs', 14, { cwd, mobile: true });
   if (noInstall) return run(process.cwd());
   const cwd = mkdtempSync(join(tmpdir(), 'web-design-checks-'));
   try {
@@ -89,7 +90,7 @@ async function main() {
   let total = runSuite('Examples', 'check-examples.mjs', 18, { examples: true });
   total += runSuite('Content', 'check-content.test.mjs', 15);
   total += runSuite('Chrome audit', 'check-audit.mjs', 11, { args: ['--browser', '--chrome', chrome] });
-  total += runMobile(values['no-install']);
+  total += runBrowserChecks(values['no-install']);
   console.log(`PASS web-design-engineer — ${total}/${total} tests passed, 0 skipped.`);
 }
 
