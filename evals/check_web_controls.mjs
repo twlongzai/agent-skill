@@ -4,7 +4,7 @@ import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import { parseArgs } from 'node:util';
-import { webControls } from './run_web_flows.mjs';
+import { hasNewMessage, webControls } from './run_web_flows.mjs';
 
 const { values } = parseArgs({ options: { from: { type: 'string' } } });
 const require = createRequire(resolve(values.from || process.cwd(), 'package.json'));
@@ -122,6 +122,38 @@ for (const [engine, device] of [['chromium', 'Pixel 5'], ['webkit', 'iPhone 13']
       await (await controls.check()).tap();
       await controls.back.tap();
       assert.deepEqual(await clicks(), ['start', 'check', 'back']);
+    });
+
+    it('returns to the source lesson when the quiz link includes its chapter title', async () => {
+      for (const title of ['第 1 章・白飯', '第 1 章 · 白飯']) {
+        const controls = await render(`
+          <a href="#tea">回到課文 第 2 章・冷泡茶</a>
+          <a href="#other">回到課文 第 1 章・白飯的做法</a>
+          <a href="#rice" id="back"><span>回到課文</span> <span>${title}</span></a>`, 'quiz');
+        await controls.back.tap();
+        assert.equal(await page.evaluate(() => location.hash), '#rice');
+        assert.equal(await controls.back.getAttribute('id'), 'back');
+      }
+    });
+
+    it('requires a changed, visible hint linked to the invalid input', async () => {
+      const controls = await render(`
+        <span id="hint" aria-live="polite">1 到 8 人</span>
+        <input inputmode="numeric" aria-describedby="hint">
+        <output aria-live="polite">2 人份</output>`, 'calculator');
+      const before = await controls.validationMessages({ baseline: true });
+      const changed = async () => hasNewMessage(before, await controls.validationMessages());
+      await page.locator('output').evaluate(node => { node.textContent = '4 人份'; });
+      await controls.number.evaluate(input => input.setAttribute('aria-invalid', 'true'));
+      assert.equal(await changed(), false);
+      const hint = page.locator('#hint');
+      await hint.evaluate(node => { node.textContent = '請輸入 1 到 8 的整數'; });
+      assert.equal(await changed(), true);
+      await hint.evaluate(node => { node.hidden = true; });
+      assert.equal(await changed(), false);
+      await hint.evaluate(node => { node.hidden = false; });
+      await controls.number.evaluate(input => input.removeAttribute('aria-invalid'));
+      assert.equal(await changed(), false);
     });
 
     it('supports standalone conversion without touching a different form or reset control', async () => {

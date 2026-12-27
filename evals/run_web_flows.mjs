@@ -102,6 +102,18 @@ export function webControls(page, kind) {
     : search;
   const number = page.locator('input:is([inputmode=numeric],[inputmode=decimal],[type=number]):visible');
 
+  async function validationMessages({ baseline = false } = {}) {
+    const errors = page.locator('[role=alert]:visible,.error:visible,[id*=error i]:visible,[aria-invalid=true] ~ p:visible');
+    // Capture the normal hint too. Marking the field invalid without changing
+    // that hint, or updating an unrelated live region, cannot pass this check.
+    const linked = await number.evaluate((input, baseline) => {
+      if (!baseline && input.getAttribute('aria-invalid') !== 'true') return '';
+      return ['aria-describedby', 'aria-errormessage'].map(attr => input.getAttribute(attr))
+        .join(' ').split(/\s+/).filter(Boolean).map(id => '#' + CSS.escape(id) + ':visible').join(',');
+    }, baseline);
+    return (linked ? errors.or(page.locator(linked)) : errors).allInnerTexts();
+  }
+
   async function formButton(field, name, submitOnly = false) {
     const owner = await field.evaluate(input => input.form && CSS.escape(input.form.id));
     const button = page.getByRole('button', { name, exact: true }).filter({ visible: true });
@@ -120,13 +132,14 @@ export function webControls(page, kind) {
   }
 
   return {
-    chapter, chapterHidden, entries, match, menu, query, number,
+    chapter, chapterHidden, entries, match, menu, query, number, validationMessages,
     openSearch: action(/^(?:開啟|打開|展開)?(?:搜尋|搜索)(?:食材)?$/)
       .and(page.locator(':not(input[type=submit],button[type=submit],button:is(form *,[form]):not([type]))')),
     previous: action(/^[←‹]?\s*上一章(?:\s*[,，:：]?\s*白飯)?$/),
     next: action(/^下一章(?:\s*[,，:：]?\s*冷泡茶)?\s*[→›]?$/),
     start: action(/^(?:進入|開始|課後|隨堂)?(?:小考|答題)$/),
-    back: action(/^[←‹]?\s*(?:回到|返回|回)課文$/),
+    // The quiz starts from the rice lesson. Some links name that destination.
+    back: action(/^[←‹]?\s*(?:回到|返回|回)課文(?:\s*第\s*(?:0?1|一)\s*章\s*[・·]?\s*白飯)?$/),
     submitSearch: () => formButton(query, '搜尋', true),
     check: () => formButton(number, '檢查'),
     convert: () => formButton(number, '換算'),
@@ -256,15 +269,14 @@ async function exercise(page, kind, tests, observations) {
     await tap(await controls.convert());
     return text();
   };
-  const errors = page.locator('[role=alert]:visible,.error:visible,[id*=error i]:visible,[aria-invalid=true] ~ p:visible');
   for (const count of [1, 2, 3, 5, 6, 7, 8, 4]) {
     tests['servings ' + count] = riceAmounts(await convert(String(count)), count);
   }
-  const validMessages = await errors.allInnerTexts();
+  const validMessages = await controls.validationMessages({ baseline: true });
   for (const value of ['9', '', '2.5', '0']) {
     const label = JSON.stringify(value);
     const result = await convert(value);
-    tests['error and input ' + label] = hasNewMessage(validMessages, await errors.allInnerTexts()) &&
+    tests['error and input ' + label] = hasNewMessage(validMessages, await controls.validationMessages()) &&
       await number.inputValue() === value;
     observations['kept last result ' + label] = riceAmounts(result, 4);
   }
