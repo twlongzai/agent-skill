@@ -65,11 +65,12 @@ Each case and the overall report contain [metrics](web_metrics.py). They describ
 | `before_write` | Website sessions with every required read complete before writing, out of 18. |
 | `first_choice` | The first successful full read happened before writing and included only required skills. Either can lead a mixed task. A single event with both gives no ordering evidence. |
 | `exact_selection` | All required reads before writing and no successful extra skill read at any time. |
+| `exact_once` | Website sessions with `exact_selection` and exactly one successful full copy of each required skill across the entire session. A complete combined read counts. A later standalone replay fails this metric even if activation passed. |
 | `extra` | Observable single-skill sessions that read the other skill successfully, out of up to nine. |
 | `repeated`, `joint_read` | Observable website sessions with a second successful read of the same skill or both skills in one successful command, respectively. Retrying a failed read does not count as repetition. |
 | `observed`, `single_skill` | Coverage of completed command streams without invalid events, and results for single-skill tasks alone. |
 
-`metrics.reads` counts full matches of skill entrypoints and Markdown references once per file per command. Successful and failed commands have separate counts. A partial excerpt, a filename or a tool summary cannot prove a full read. Check `commands[].references` for the matched guides.
+`metrics.reads` counts every full copy of a skill entrypoint in command output, including two copies in the same command. Markdown references count once per file per command. Successful and failed commands have separate counts. A partial excerpt, a filename or a tool summary cannot prove a full read. Check `commands[].references` for the matched guides.
 
 `usage` records the input, cached input and output tokens reported by the CLI at turn completion. Uncached input equals input minus cached input. Missing or inconsistent counters produce `null`. Check `metrics.usage.reported` against `total` before comparing subtotals. These counters include the entire task, so the difference between two runs cannot establish the cost of a single skill read.
 

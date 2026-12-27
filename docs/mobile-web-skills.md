@@ -29,7 +29,9 @@ When the skill catalog shows only names and paths, Codex may open both guides be
 
 For example, a reader can press Enter to search a handbook without needing a separate form-design guide. A standalone calculator can run offline without needing a Markdown guide. If Codex already opened both skills, follow only the references relevant to the task.
 
-Either skill can lead a mixed task. Read the other skill in a separate command before editing if available. Reuse successful reads. If an environment check failed in the same command, repeat the file read alone. Keep the project's framework and design system. Edit the source that drives the affected pages and leave unrelated components alone.
+Either skill can lead a mixed task. If one successful command returned the HTML and both full skill files, continue to the design rules and tokens. If the second skill was cut off, read just that file. Run environment checks separately so a failed Playwright lookup leaves earlier reads intact.
+
+Keep the project's framework and design system. Edit the source that drives the affected pages and leave unrelated components alone.
 
 ## Decisions the two skills share
 

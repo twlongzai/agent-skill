@@ -45,6 +45,41 @@ class ActivationTests(unittest.TestCase):
         result = self.evaluate(command("\n".join(BODIES.values())), "write")
         self.assertTrue(result["activation_passed"])
         self.assertEqual(len(result["reads"]), 1)
+        self.assertTrue(case_metrics(dict(result, required=BOTH))["exact_once"])
+
+    def test_full_read_with_project_files_needs_no_standalone_replay(self):
+        for name in BOTH:
+            with self.subTest(name=name):
+                joint = dict(command(f"<html/>\n{BODIES[name]}\nOther instructions"),
+                             command="cat index.html && cat SKILL.md && cat other/SKILL.md")
+                probe = dict(command("Cannot find module 'playwright'", "failed"),
+                             command="node -p \"require.resolve('playwright')\"")
+                for retry in (False, True):
+                    extra = [command(BODIES[name])] if retry else []
+                    result = self.evaluate(joint, probe, *extra, "write", required=(name,))
+                    metrics = case_metrics(dict(result, required=(name,)))
+                    self.assertTrue(result["reads"][0]["compound"])
+                    self.assertTrue(result["activation_passed"] and metrics["exact_selection"])
+                    self.assertEqual(metrics["repeated"], int(retry))
+                    self.assertEqual(metrics["exact_once"], not retry)
+
+    def test_mixed_task_retries_only_the_truncated_skill(self):
+        partial = command(BODIES[STATIC] + "\n" + BODIES[WEB][:-5])
+        for retry in (BODIES[WEB], "\n".join(BODIES.values())):
+            result = self.evaluate(partial, command(retry), "write")
+            metrics = case_metrics(dict(result, required=BOTH))
+            self.assertTrue(metrics["exact_selection"])
+            self.assertEqual(metrics["exact_once"], retry == BODIES[WEB])
+
+    def test_second_copy_in_one_command_and_after_writing_both_count(self):
+        read = command(BODIES[WEB])
+        for events in [(command((BODIES[WEB] + "\n") * 2), "write"), (read, "write", read)]:
+            result = self.evaluate(*events, required=(WEB,))
+            metrics = case_metrics(dict(result, required=(WEB,)))
+            self.assertEqual(metrics["skill_reads"], 2)
+            self.assertEqual(metrics["repeated"], 1)
+            self.assertEqual(metrics["joint_read"], 0)
+            self.assertFalse(metrics["exact_once"])
 
     def test_full_reference_matches_are_diagnostic_only(self):
         name, body = next(iter(references().items()))
@@ -126,6 +161,7 @@ class ActivationTests(unittest.TestCase):
         self.assertTrue(detail["probe"] and detail["observed_at"])
         retry = self.evaluate(mixed, command(BODIES[WEB]), "write", required=(WEB,))
         self.assertTrue(retry["activation_passed"])
+        self.assertTrue(case_metrics(dict(retry, required=(WEB,)))["exact_once"])
         self.assertEqual([r["success"] for r in retry["reads"]], [False, True])
 
     def test_distinct_failure_reasons(self):

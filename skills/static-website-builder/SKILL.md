@@ -5,14 +5,16 @@ description: "Build, fix or review reading sites, including HTML or Markdown han
 
 # Static Website Builder
 
-Choose by the task before opening any other skill or reference.
+**Read each skill once per task.** A successful read that returned this entire `SKILL.md` counts, even alongside project files or other skills. Reuse that copy throughout the task, including when switching skills or repeating visual checks. Never reopen it just to read it separately.
 
+Before editing, check which required skills are still missing and read those in full. If a required file has only failed or truncated reads, retry that file alone. Keep environment checks such as Playwright discovery separate. A later probe failure does not invalidate a successful read.
+
+Decide which skills the task requires before opening references.
+
+- **Reading plus a tool** — Use both skills when reading content also involves a separate tool, such as switching recipes and scaling servings, or moving from a lesson to a quiz. If `web-design-engineer` is available and you lack a successful full read, read its `SKILL.md` now. Use `static-website-builder` for content and navigation and `web-design-engineer` for the interaction, validation and recovery. Test the path from the text to the tool and back. If the other skill is unavailable, follow project conventions.
 - **Reading and finding content** — Use this skill alone, including for a small layout fix in an existing handbook. Chapter links, drawers, language switches, search buttons and tables of facts all serve reading. Keep responsive design, visual review and overflow fixes here.
-- **A separate interaction** — A calculator, quiz or data-entry workflow embedded in the reading experience also needs `web-design-engineer` when available. Read it once for the tool, validation and recovery. Test the path from a chapter to the tool and back. Otherwise follow the project's UI conventions.
 - **Standalone tool or unrelated UI fix** — Use `web-design-engineer` when available and skip this skill's references. Static hosting, offline use and a single HTML file do not make a tool a reading site.
 - Skip both web skills for data extraction or prose edits alone.
-
-Before editing, use a separate command to read each required `SKILL.md` in full. Keep skill and reference reads separate from environment checks, including Playwright discovery. Reuse successful reads. If a combined command fails, repeat the read alone and check its exit status.
 
 ## Before every page build or edit
 

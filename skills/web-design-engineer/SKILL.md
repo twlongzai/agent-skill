@@ -5,14 +5,16 @@ description: "Design, build or review interactive web apps, forms, calculators, 
 
 # Web Design Engineer
 
-Choose by the task before opening any other skill or reference.
+**Read each skill once per task.** A successful read that returned this entire `SKILL.md` counts, even alongside project files or other skills. Reuse that copy throughout the task, including when switching skills or repeating visual checks. Never reopen it just to read it separately.
 
+Before editing, check which required skills are still missing and read those in full. If a required file has only failed or truncated reads, retry that file alone. Keep environment checks such as Playwright discovery separate. A later probe failure does not invalidate a successful read.
+
+Decide which skills the task requires before opening references.
+
+- **Reading plus a tool** — Use both skills when reading content also involves a separate tool, such as switching recipes and scaling servings, or moving from a lesson to a quiz. If `static-website-builder` is available and you lack a successful full read, read its `SKILL.md` now. Use `static-website-builder` for content and navigation and `web-design-engineer` for the interaction, validation and recovery. Test the path from the text to the tool and back. If the other skill is unavailable, follow project conventions.
 - **Reading and finding content** — For a handbook, tutorial or documentation site, use `static-website-builder` alone when available and stop here. This includes visual fixes to headings, tables, mobile overflow, navigation and document search, even when search uses a submit button.
 - **Apps and general web UI** — Use this skill alone for standalone tools, forms, dashboards and UI fixes outside reading sites. A calculator or quiz is still a tool when delivered as one offline HTML file.
-- **Reading site with a separate interaction** — When the task covers both chapters and a tool such as a calculator, read both available skills once. Leave the reading structure, search and local delivery to `static-website-builder`. Handle the tool, validation and recovery here. Verify the path from a chapter through the interaction and back.
 - Skip both web skills for data extraction or prose edits alone.
-
-Before editing, use a separate command to read each required `SKILL.md` in full. Keep skill and reference reads separate from environment checks, including Playwright discovery. Reuse successful reads. If a combined command fails, repeat the read alone and check its exit status.
 
 ## Before every page build or edit
 

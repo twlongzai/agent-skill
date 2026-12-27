@@ -174,7 +174,8 @@ def score(events, required, bodies, output):
             # A missing stream is inconclusive even for the no-read control.
             invalid_event = True
             text = ""
-        hits = [name for name in BOTH if bodies[name] in text]
+        # A single command can print the same complete entrypoint twice.
+        hits = [name for name in BOTH for _ in range(text.count(bodies[name]))]
         guides = [name for name, body in references().items() if body in text]
         code = item.get("exit_code")
         status = item.get("status")
@@ -370,7 +371,8 @@ def main():
         print(f"Codex web activation ({label}): {counts['passed']}/{counts['total']}")
     print("Project rules:", "enabled" if args.project_rules else "off")
     print("Skill paths:", "grouped" if args.grouped else "flat")
-    for label in ("required_read", "before_write", "first_choice", "exact_selection", "extra", "repeated"):
+    for label in ("required_read", "before_write", "first_choice", "exact_selection", "exact_once",
+                  "extra", "repeated"):
         counts = metrics[label]
         print(f"{label}: {counts['count']}/{counts['total']}")
     print("Reads:", metrics["reads"])

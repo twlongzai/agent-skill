@@ -18,18 +18,20 @@ def normalize_usage(raw):
 
 
 def case_metrics(record):
-    """Count each matched file once per command. A failed attempt cannot make a retry redundant."""
+    """Count complete skill copies. A failed attempt cannot make a retry redundant."""
     required = set(record["required"])
     reads = record.get("reads", [])
     commands = record.get("commands", [])
     observed = (record.get("completed") is True and "stream" not in record.get("read_failures", {})
                 and "reads" in record and "commands" in record)
     successful = [r for r in reads if r.get("success") is True and r.get("skills")]
-    skills = [s for r in successful for s in set(r["skills"])]
+    skills = [s for r in successful for s in r["skills"]]
     chosen = set(skills)
     early = {s for r in successful if r.get("before_write") is True for s in r["skills"]}
     written = observed and record.get("first_write") is not None
     before = written and bool(required) and required <= early
+    exact = before and chosen == required
+    repeated = len(skills) - len(chosen)
     first = successful[0] if successful else {}
     correct = (written and first.get("before_write") is True and bool(first.get("skills"))
                and set(first["skills"]) <= required)
@@ -39,12 +41,13 @@ def case_metrics(record):
         "required_read": len(required & chosen),
         "before_write": before,
         "first_choice": correct,
-        "exact_selection": before and chosen == required,
+        "exact_selection": exact,
+        "exact_once": exact and repeated == 0,
         "extra": len(chosen - required),
-        "repeated": len(skills) - len(chosen),
+        "repeated": repeated,
         "joint_read": sum(len(set(r["skills"])) > 1 for r in successful),
         "skill_reads": len(skills),
-        "failed_skill_reads": sum(len(set(r.get("skills", []))) for r in reads if r.get("success") is not True),
+        "failed_skill_reads": sum(len(r.get("skills", [])) for r in reads if r.get("success") is not True),
         "reference_reads": sum(len(set(c.get("references", []))) for c in commands if c.get("success") is True),
         "failed_reference_reads": sum(len(set(c.get("references", []))) for c in commands
                                       if c.get("success") is not True),
@@ -75,6 +78,7 @@ def summarize_metrics(results):
         "before_write": sessions("before_write", sites),
         "first_choice": sessions("first_choice", sites),
         "exact_selection": sessions("exact_selection", sites),
+        "exact_once": sessions("exact_once", sites),
         "extra": sessions("extra", observed_singles),
         "repeated": sessions("repeated", observed),
         "joint_read": sessions("joint_read", observed),
@@ -82,6 +86,7 @@ def summarize_metrics(results):
             "observed": ratio(len(observed_singles), len(singles)),
             "first_choice": sessions("first_choice", singles),
             "exact_selection": sessions("exact_selection", singles),
+            "exact_once": sessions("exact_once", singles),
             "repeated": sessions("repeated", observed_singles),
         },
         "reads": {field: sum(r[field] for r in rows) for field in READ_FIELDS},

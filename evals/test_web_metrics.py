@@ -73,6 +73,8 @@ class MetricsTests(unittest.TestCase):
         self.assertEqual(report["before_write"]["rate"], 3 / 5)
         self.assertEqual(report["first_choice"]["rate"], 2 / 5)
         self.assertEqual(report["exact_selection"]["rate"], 2 / 5)
+        self.assertEqual(report["exact_once"]["rate"], 1 / 5)
+        self.assertEqual(report["single_skill"]["exact_once"]["rate"], 0 / 3)
         self.assertEqual(report["extra"]["rate"], 1 / 3)
         self.assertEqual(report["joint_read"]["rate"], 1 / 4)
         self.assertEqual(report["repeated"]["rate"], 1 / 4)
